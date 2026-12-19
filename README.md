@@ -2,7 +2,7 @@
 
 <img src="docs/media/banner.svg" width="100%" alt="Brain Tumour MRI: a 3D U-Net outlines glioma regions, tested on unseen (test) patients. Behind the title, the reference outlines of one test patient on an axial slice: whole tumour, tumour core and enhancing tumour, drawn from the labels only.">
 
-![Python 3.13](https://img.shields.io/badge/Python-3.13-f2c94c?style=flat-square&labelColor=161c22) ![PyTorch 2.14](https://img.shields.io/badge/PyTorch-2.14-f2c94c?style=flat-square&labelColor=161c22) ![MONAI 1.6](https://img.shields.io/badge/MONAI-1.6-f2c94c?style=flat-square&labelColor=161c22) ![3D U-Net](https://img.shields.io/badge/model-3D_U--Net-56c7b8?style=flat-square&labelColor=161c22) [![Explorer: Streamlit](https://img.shields.io/badge/explorer-live-56c7b8?style=flat-square&labelColor=161c22)](https://brain-tumour-mri.streamlit.app) [![Data: CC BY-SA 4.0](https://img.shields.io/badge/data-CC_BY--SA_4.0-8b949a?style=flat-square&labelColor=161c22)](DATA-LICENCES.md) [![Code: MIT](https://img.shields.io/badge/code-MIT-8b949a?style=flat-square&labelColor=161c22)](LICENSE)
+![Python 3.13](https://img.shields.io/badge/Python-3.13-f2c94c?style=flat-square&labelColor=161c22) ![PyTorch 2.14](https://img.shields.io/badge/PyTorch-2.14-f2c94c?style=flat-square&labelColor=161c22) ![MONAI 1.6](https://img.shields.io/badge/MONAI-1.6-f2c94c?style=flat-square&labelColor=161c22) ![3D U-Net](https://img.shields.io/badge/model-3D_U--Net-56c7b8?style=flat-square&labelColor=161c22) [![Explorer: Streamlit](https://img.shields.io/badge/explorer-live-56c7b8?style=flat-square&labelColor=161c22)](https://brain-tumour-explorer.streamlit.app) [![Data: CC BY-SA 4.0](https://img.shields.io/badge/data-CC_BY--SA_4.0-8b949a?style=flat-square&labelColor=161c22)](DATA-LICENCES.md) [![Code: MIT](https://img.shields.io/badge/code-MIT-8b949a?style=flat-square&labelColor=161c22)](LICENSE)
 
 **[The question](#the-question)** · **[Results](#results)** · **[Examples](#good-typical-and-hard)** · **[The explorer](#the-explorer)** · **[Run it](#run-it)**
 
@@ -11,7 +11,7 @@
 </div>
 
 > [!NOTE]
-> This is a personal learning project covering coding, data and machine learning, not commissioned research or a professional study. It is **not a medical device**. The scans come from the Medical Segmentation Decathlon under CC BY-SA 4.0, which allows sharing with credit, so this page and the [live explorer](https://brain-tumour-mri.streamlit.app) show three example test patients. Every number and chart can be traced to the code and outputs in this repository.
+> This is a personal learning project covering coding, data and machine learning, not commissioned research or a professional study. It is **not a medical device**. The scans come from the Medical Segmentation Decathlon under CC BY-SA 4.0, which allows sharing with credit, so this page and the [live explorer](https://brain-tumour-explorer.streamlit.app) show three example test patients. Every number and chart can be traced to the code and outputs in this repository.
 
 ## The question
 
@@ -90,7 +90,7 @@ The means sit below the medians because a few patients score very low. Dice puni
 
 ## The explorer
 
-**[brain-tumour-mri.streamlit.app](https://brain-tumour-mri.streamlit.app)** shows the three example test patients in 3D. The scans may be shared under their licence, so it runs online, unlike the bleed project's explorer.
+**[brain-tumour-explorer.streamlit.app](https://brain-tumour-explorer.streamlit.app)** shows the three example test patients in 3D. The scans may be shared under their licence, so it runs online, unlike the bleed project's explorer.
 
 | You choose | You get |
 |---|---|
