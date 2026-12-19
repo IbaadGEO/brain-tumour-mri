@@ -12,40 +12,44 @@
 
 ## The question
 
-<table>
-<tr>
-<td width="50%" valign="top">
+On one of the scans, my model put the whole tumour at 36.5 ml. The expert outline came to 36.6 ml. Going off those two numbers alone, I'd have thought it had done really well.
 
-**The data.** Task01 of the Medical Segmentation Decathlon holds 484 MRI scans of patients with glioma, drawn from the BraTS 2016 and 2017 challenges (Simpson et al., 2019; Antonelli et al., 2022). Each scan has four sequences (FLAIR, T1, T1 after contrast and T2) at 1 mm, and expert raters labelled every voxel as oedema, non-enhancing tumour or enhancing tumour (Menze et al., 2015; Bakas et al., 2017).
+That patient actually had the lowest whole-tumour Dice score (0.59) in my test set. You can see why in the [third example below](#good-typical-and-hard). The volumes were almost identical, but the outlines only partly overlapped.
 
-</td>
-<td width="50%" valign="top">
+I wanted to see how closely I could get a 3D U-Net to match the expert outlines on patients it hadn't seen before, with about two hours of training on my own GPU.
 
-**The problem.** A glioma is scored as three nested regions: the whole tumour, the tumour core inside it and the enhancing tumour inside that. Each region shows best on a different sequence, so the model sees all four at once, in 3D, where one slice at a time would lose the shape. The regions overlap, so each gets its own output and is scored with Dice, the overlap between two outlines.
+### What I asked the model to outline
 
-</td>
-</tr>
-</table>
+I used 484 MRI scans of patients with glioma from Task01 of the Medical Segmentation Decathlon. The scans came from the 2016 and 2017 BraTS challenges (Simpson et al., 2019 and Antonelli et al., 2022). Each has four MRI sequences at 1 mm resolution, FLAIR, T1, T1 after contrast and T2. I gave the model all four together in 3D so it could follow the shape of the tumour across slices.
 
-> [!IMPORTANT]
-> **How closely can a 3D U-Net, trained for about two hours on one home GPU, match the expert outlines of the three tumour regions on unseen (test) patients?**
+The expert labels distinguish oedema, non-enhancing tumour and enhancing tumour (Menze et al., 2015 and Bakas et al., 2017). I used those labels to score three overlapping regions.
+
+- The **whole tumour** includes the surrounding oedema.
+- The **tumour core** excludes that oedema.
+- The **enhancing tumour** is the part of the core that enhances after contrast.
+
+A voxel can belong to all three regions, so I gave each region its own output. I measured the overlap between each prediction and the expert outline using Dice. A score of 1 means they overlap perfectly and 0 means they don't overlap at all when at least one outline is present.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/flow-dark.svg">
   <img src="docs/media/flow-light.svg" width="100%" alt="The pipeline: four MRI sequences per patient at 1 mm; cropped to the brain and scaled per sequence; trained on two 128-cubed crops per patient, two in three centred on tumour; a MONAI 3D U-Net with residual units; three overlapping region outputs (whole tumour, tumour core, enhancing tumour), each through a sigmoid; scored with Dice per region on unseen (test) patients.">
 </picture>
 
-| | |
+### How I trained it
+
+I split the 484 patients once using a fixed seed. You can check which patients went into each set in [splits.csv](runs/2026-12-18/splits.csv).
+
+| Split | What I did |
 |---|---|
-| **Train** | 339 patients, 120 epochs of two random 128 × 128 × 128 crops each, two in three centred on tumour. Dice plus cross-entropy loss, AdamW with a cosine learning rate, random flips and brightness changes, bfloat16 mixed precision. About 2 h 20 min on an RTX 3060 Ti. |
-| **Tune** | 73 patients, outlined in full every 5 epochs. The checkpoint with the highest mean Dice was kept; that was the last one, epoch 120. |
-| **Test** | 72 patients, none seen in training or tuning, split by patient with a fixed seed ([splits.csv](runs/2026-12-18/splits.csv)). Each whole scan is outlined once by a sliding 128³ window and scored once, after training. |
-| **Uncertainty** | 95% intervals from resampling whole test patients 1,000 times. |
-| **Scope** | One seed, one dataset, and Dice only: no boundary distance and no second run to show the spread between seeds. |
+| 339 training patients | I took two random 128 × 128 × 128 crops per patient per epoch. Around two thirds of the crops were centred on tumour tissue. |
+| 73 tuning patients | Every five epochs I ran the model on the full scans and kept the checkpoint with the highest mean Dice. That ended up being epoch 120. |
+| 72 test patients | Once I'd chosen the checkpoint, I used a sliding 128³ window to outline each full scan and scored it once. |
+
+The 120 epochs took about 2 hours and 20 minutes on my RTX 3060 Ti. I combined Dice loss with cross-entropy and used AdamW with a cosine learning rate, random flips, brightness changes and bfloat16 mixed precision.
 
 ## Results
 
-Values are Dice on the 72 test patients, with 95% patient-bootstrap intervals in brackets. Full numbers for every patient are in [test_dice.csv](runs/2026-12-18/test_dice.csv), and the summary in [results.md](runs/2026-12-18/results.md).
+I've included both the mean and the median because a few very low scores pulled the averages down. The brackets show 95% intervals from resampling the test patients 1,000 times. You can see [each patient's scores](runs/2026-12-18/test_dice.csv) or read the [full summary](runs/2026-12-18/results.md).
 
 | Region | Patients scored | Mean Dice | Median | Patients at 0.8 or above |
 |---|---|---|---|---|
@@ -54,25 +58,31 @@ Values are Dice on the 72 test patients, with 95% patient-bootstrap intervals in
 | Enhancing tumour | 71 | 0.731 [0.665, 0.791] | 0.839 | 45 of 71 |
 
 > [!IMPORTANT]
-> **The model matches the whole tumour closely on almost every patient, and its misses on the enhancing tumour are mostly tiny tumours.** Ten patients scored below 0.5 for enhancing tumour, and nine of them had less than 1 ml of it in the reference outline. Two had none at all, and the model marked a little anyway. On the 60 patients with at least 1 ml, mean enhancing-tumour Dice is 0.824 [0.786, 0.854].
+> **Whole-tumour Dice reached 0.8 or above for 62 of the 72 patients.** I was more interested in why the scores dropped so much for the enhancing tumour. Of the ten patients who scored below 0.5 for that region, nine had less than 1 ml of enhancing tumour in the expert outline.
 
-The means sit below the medians because a few patients score very low. Dice punishes small regions hard: missing 100 voxels out of 100 gives 0, while missing 100 out of 30,000 barely registers. One test patient had no enhancing tumour in either outline, so that region has no Dice for them and is left out instead of counted as a perfect match. Tuning Dice levelled off from about epoch 90 (whole tumour 0.904 at 90, 0.905 at 120), so a longer run would gain little.
+For two of those patients, the experts hadn't marked any enhancing tumour at all and the model had marked a small amount. There was also one patient where both outlines were empty. Dice was undefined for that region, so I left it out. That's why the last row has 71 patients.
+
+The size of the region makes a big difference here. Miss 100 voxels out of 100 and your Dice score is zero. Miss the same 100 out of 30,000 and the score barely changes if the rest lines up. Looking separately at the 60 patients with at least 1 ml of enhancing tumour, I got a mean Dice of 0.824 [0.786, 0.854].
+
+By epoch 90, whole-tumour Dice on the tuning set was 0.904. Another 30 epochs took it to 0.905.
 
 <div align="center">
 
 <img src="runs/2026-12-18/dice_by_region.png" width="100%" alt="Dot plot of test Dice for each patient in three columns: whole tumour, tumour core and enhancing tumour, each with its mean and 95% interval. Whole tumour is tight around 0.9 with one patient near 0.6. Tumour core spreads down to about 0.1. Enhancing tumour has most patients above 0.7 and a cluster at 0.">
 
-<sub>Each dot is one test patient; white is the mean with its 95% interval. Whole tumour sits tightly around 0.9. The enhancing-tumour dots at 0 are patients with little or no enhancing tumour in the reference.</sub>
+<sub>Each dot is one patient. The white markers show the means and their 95% intervals. Most whole-tumour scores cluster around 0.9. Look at the dots at zero for the enhancing tumour, where the expert outlines contained very little or none.</sub>
 
 </div>
 
 ## Good, typical and hard
 
+I ranked the test patients by whole-tumour Dice and picked the best, middle and worst cases. The order could change if you ranked them by tumour core or enhancing tumour instead.
+
 <div align="center">
 
 <img src="runs/2026-12-18/examples.png" width="80%" alt="Three test patients, one per row, each with two axial MRI slices: FLAIR with the whole-tumour outlines and T1 with contrast with the enhancing-tumour outlines. The reference outline is teal and solid, the model's yellow and dashed. Good: Dice 0.97 and 0.96, outlines almost on top of each other. Typical: 0.91 and 0.89, close, with a few small extra spots from the model. Hard: 0.59 and 0, the outlines only partly overlap and the model misses a small enhancing patch.">
 
-<sub>The test patients with the best, median and worst whole-tumour Dice (BRATS_451, BRATS_319 and BRATS_077), on the axial slice with the most tumour. Teal is the reference, yellow dashed is the model. In the hard case the model marks about as much whole tumour as the reference (36.5 ml against 36.6 ml), but only partly in the same place, and it misses a 0.3 ml enhancing patch entirely. Scans: Medical Segmentation Decathlon, CC BY-SA 4.0.</sub>
+<sub>From top to bottom, BRATS_451, BRATS_319 and BRATS_077, each on the axial slice with the most tumour. Follow the dashed yellow prediction against the teal expert outline. BRATS_077 is the 36.5 ml case I mentioned above. The model also missed a 0.3 ml patch of enhancing tumour entirely. Scans from the Medical Segmentation Decathlon, CC BY-SA 4.0.</sub>
 
 </div>
 
@@ -80,7 +90,7 @@ The means sit below the medians because a few patients score very low. Dice puni
 
 <img src="docs/media/sweep.webp" width="100%" alt="Animation: axial slices sweep up and back down through the typical test patient (BRATS_319), one every 2 mm. Left, FLAIR with the whole-tumour outlines; right, T1 with contrast with the enhancing-tumour outlines. The teal reference and yellow dashed model outlines stay close on almost every slice; the model adds a few small specks the reference does not have.">
 
-<sub>The typical test patient, slice by slice. Teal is the reference, yellow dashed is the model. Drawn by `animate.py` from the example scans (CC BY-SA 4.0).</sub>
+<sub>Here's BRATS_319 one slice at a time. You can see where the yellow outline starts to separate from the teal one. I made this with `animate.py` using the example scans (CC BY-SA 4.0).</sub>
 
 </div>
 
@@ -89,7 +99,7 @@ The means sit below the medians because a few patients score very low. Dice puni
 
 <img src="runs/2026-12-18/training.png" width="100%" alt="Two charts. Left: training loss falls fast over the first five epochs, then slowly from about 0.35 to 0.20 by epoch 120. Right: mean tuning Dice for the three regions, checked every 5 epochs, rising quickly and flattening after about epoch 60, ending near 0.90, 0.83 and 0.79.">
 
-<sub>Training loss (Dice plus cross-entropy) and mean Dice on the 73 tuning patients every 5 epochs, from [history.csv](runs/2026-12-18/history.csv).</sub>
+<sub>I recorded the training loss (Dice plus cross-entropy) and checked mean Dice on all 73 tuning patients every five epochs. The values are in [history.csv](runs/2026-12-18/history.csv).</sub>
 
 </details>
 
@@ -99,11 +109,13 @@ The means sit below the medians because a few patients score very low. Dice puni
 
 <img src="docs/media/surface.webp" width="100%" alt="Animation: two brains turn side by side, the reference on the left and the model on the right, for the typical test patient. Inside each faint brain surface, the whole tumour is teal, the tumour core yellow and the enhancing tumour violet. The two sets of regions have nearly the same shape and place; the model's whole tumour has a few extra small islands.">
 
-<sub>The same patient in 3D: the reference regions on the left, the model's on the right. The enhancing tumour (violet) is a rim that wraps most of the core. Drawn by `animate.py`; the explorer lets you turn it yourself.</sub>
+<sub>BRATS_319 in 3D, with the expert outline on the left and my model's on the right. The violet rim of enhancing tumour wraps around most of the core. I used `animate.py` for this view.</sub>
 
 </div>
 
-**[brain-tumour-explorer.streamlit.app](https://brain-tumour-explorer.streamlit.app)** shows the three example test patients in 3D. The scans may be shared under their licence, so it runs online, unlike the bleed project's explorer.
+I put the three cases on **[brain-tumour-explorer.streamlit.app](https://brain-tumour-explorer.streamlit.app)** so you can rotate the surfaces and check the slices yourself. The dataset licence allows me to share these examples with attribution.
+
+I'd start with BRATS_077. Select the whole tumour, compare the two volumes, then rotate the outlines to see where they disagree. Switch to the enhancing tumour to find the patch the model missed.
 
 | You choose | You get |
 |---|---|
@@ -136,18 +148,18 @@ Fonts are stored in `static/fonts/`, each with its SIL Open Font License 1.1 fil
 
 ## Run it
 
-Code and method, step by step: [WALKTHROUGH.md](WALKTHROUGH.md) · File licences: [DATA-LICENCES.md](DATA-LICENCES.md)
+[WALKTHROUGH.md](WALKTHROUGH.md) · [DATA-LICENCES.md](DATA-LICENCES.md)
 
 <details>
 <summary><b>Download, install, train, explore</b></summary>
 
 ### Download the data
 
-Download `Task01_BrainTumour.tar` (7.6 GB) from medicaldecathlon.com and unpack it anywhere outside the repository. Converting it needs about 14 GB more; an internal SSD makes training much faster than a USB drive.
+Download `Task01_BrainTumour.tar` (7.6 GB) from medicaldecathlon.com and unpack it outside the repository. Allow another 14 GB for the converted files. I'd use an internal SSD if you have one, as training is much slower over USB.
 
 ### Install
 
-I tested this on Windows 11 with Python 3.13.7 and an RTX 3060 Ti (8 GB). The explorer needs only `requirements.txt`; training needs `requirements-train.txt`. Install the GPU build of PyTorch first:
+I used Windows 11, Python 3.13.7 and an 8 GB RTX 3060 Ti. If you only want to explore the examples, install `requirements.txt`. For training, install the GPU build of PyTorch first, followed by `requirements-train.txt`.
 
 ```bash
 python -m venv .venv
@@ -165,7 +177,7 @@ python -m venv .venv
 .venv/Scripts/python summarize.py runs/my_run                                   # results.md and the charts
 ```
 
-`--resume` carries on from the last finished epoch after a pause or a restart. To watch it, run `python progress.py` in a second terminal: it shows a bar for each stage, with time left and the best tuning Dice so far.
+If you stop training, `--resume` picks up from the last completed epoch. I used `python progress.py` in a second terminal to see the time remaining for each stage and the best tuning Dice so far.
 
 ### Explore
 
@@ -173,7 +185,7 @@ python -m venv .venv
 .venv/Scripts/streamlit run explorer.py
 ```
 
-It reads `examples/`, which `evaluate.py` rewrites with your own run's good, typical and hard test patients.
+The explorer reads from `examples/`. Running `evaluate.py` replaces those examples with the best, middle and worst cases from your own run.
 
 ### Code layout
 
@@ -190,10 +202,10 @@ It reads `examples/`, which `evaluate.py` rewrites with your own run's good, typ
 
 ### Limitations
 
-- One seed and one dataset. BraTS scans were already registered, resampled to 1 mm and skull-stripped, so this says nothing about raw scans from a new hospital.
-- Training saw 128³ crops only; whole scans are outlined by a sliding window, which can leave small specks far from the tumour.
-- Dice alone hides how far an outline strays at its edges, and it swings hard on very small regions.
-- The reference outlines come from raters who sometimes disagree with each other, which caps the Dice any model can reach.
+- I trained once on one dataset, so I can't tell how much the results would vary with another seed. The BraTS scans were already registered, resampled to 1 mm and skull-stripped. I haven't tested raw scans from another hospital.
+- I trained on 128³ crops. When the model works through a whole scan, it can leave small isolated predictions well away from the tumour.
+- Dice measures overlap. It doesn't tell me how far apart the edges are, and a small error can dominate the score for a tiny region.
+- Experts can disagree on where to draw a boundary. I'm measuring agreement with the supplied outlines.
 
 </details>
 
@@ -230,7 +242,7 @@ It reads `examples/`, which `evaluate.py` rewrites with your own run's good, typ
 - Cardoso, M.J., Li, W., Brown, R., Ma, N., Kerfoot, E., Wang, Y. et al. (2022) 'MONAI: an open-source framework for deep learning in healthcare', arXiv:2211.02701. doi:10.48550/arXiv.2211.02701.
 - Paszke, A. et al. (2019) 'PyTorch: an imperative style, high-performance deep learning library', *Advances in Neural Information Processing Systems 32 (NeurIPS 2019)*. arXiv:1912.01703, doi:10.48550/arXiv.1912.01703.
 
-Accessed 19 December 2026.
+Accessed 19th of December 2026.
 
 </details>
 
