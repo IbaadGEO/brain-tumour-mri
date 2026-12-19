@@ -16,7 +16,7 @@ On one of the scans, my model put the whole tumour at 36.5 ml. The expert outlin
 
 That patient actually had the lowest whole-tumour Dice score (0.59) in my test set. You can see why in the [third example below](#good-typical-and-hard). The volumes were almost identical, but the outlines only partly overlapped.
 
-I wanted to see how closely I could get a 3D U-Net to match the expert outlines on patients it hadn't seen before, with about two hours of training on my own GPU.
+I wanted to see how closely I could get a 3D U-Net to match the expert outlines on unseen (test) patients, with about two hours of training on my own GPU.
 
 ### What I asked the model to outline
 
