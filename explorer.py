@@ -81,7 +81,7 @@ def app():
 
     st.title("Brain Tumour MRI explorer")
     st.caption("A 3D U-Net outlines glioma regions on unseen (test) patients. Compare its outline with the "
-               "reference drawn by expert raters. Not a medical device.")
+               "reference drawn by expert raters.")
 
     with st.sidebar:
         kind = st.radio("Test patient", list(KINDS), format_func=lambda k: f"{KINDS[k]} (whole-tumour Dice "
@@ -102,7 +102,7 @@ def app():
     st.pyplot(plane_figure(scan, ref, model, (x, y, z), show_ref, show_model))
 
     left = right = st
-    left.plotly_chart(surface_figure(ref, model, show_ref, show_model), use_container_width=True)
+    left.plotly_chart(surface_figure(ref, model, show_ref, show_model), width="stretch")
     m = meta[kind]
     right.markdown(f"**{m['patient']}**, one of the unseen (test) patients")
     right.dataframe({"Region": [r.capitalize() for r in REGIONS],
@@ -112,7 +112,7 @@ def app():
                     hide_index=True)
     right.caption("Voxels are 1 mm, so 1,000 voxels make 1 ml. Dice is 1 when the outlines match exactly "
                   "and 0 when they don't overlap.")
-    st.caption(CREDIT)
+    st.caption(CREDIT + " Not a medical device.")
 
 
 if __name__ == "__main__":
