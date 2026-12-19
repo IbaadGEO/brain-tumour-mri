@@ -26,7 +26,7 @@
 <text x="618.1" y="54.0" font-size="13" fill="#59636e">whole, core,</text>
 <text x="618.1" y="72.0" font-size="13" fill="#59636e">enhancing · sigmoid</text>
 <line x1="682.0" y1="42.0" x2="692.0" y2="42.0" stroke="#59636e" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="695.0" y="1" width="123.8" height="82" rx="8" fill="#f6f8fa" stroke="#bf8700" stroke-width="2"/>
+<rect x="695.0" y="1" width="123.8" height="82" rx="8" fill="#f6f8fa" stroke="#1a7f74" stroke-width="2"/>
 <text x="756.9" y="32.0" font-size="15" font-weight="600" fill="#1f2328">Score</text>
 <text x="756.9" y="54.0" font-size="13" fill="#59636e">Dice per region,</text>
 <text x="756.9" y="72.0" font-size="13" fill="#59636e">unseen patients</text>
