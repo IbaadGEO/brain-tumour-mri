@@ -10,9 +10,6 @@
 
 </div>
 
-> [!NOTE]
-> This is a personal learning project covering coding, data and machine learning, not commissioned research or a professional study. It is **not a medical device**. The scans come from the Medical Segmentation Decathlon under CC BY-SA 4.0, which allows sharing with credit, so this page and the [live explorer](https://brain-tumour-explorer.streamlit.app) show three example test patients. Every number and chart can be traced to the code and outputs in this repository.
-
 ## The question
 
 <table>
@@ -236,6 +233,9 @@ It reads `examples/`, which `evaluate.py` rewrites with your own run's good, typ
 Accessed 19 December 2026.
 
 </details>
+
+> [!NOTE]
+> This project is **not a medical device**. The scans are from the Medical Segmentation Decathlon (CC BY-SA 4.0), shown with credit. Every number and chart traces to the code and outputs in this repository.
 
 ## Licence
 
