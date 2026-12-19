@@ -301,7 +301,7 @@ def app():
 
     st.title("Brain Tumour MRI explorer")
     st.caption("I trained a model to outline brain tumours on MRI scans. Compare its outlines with the specialists' "
-               "outlines for three patients it hadn't seen during training. I'd start with Patient C and see where "
+               "outlines for three unseen (test) patients. I'd start with Patient C and see where "
                "the two outlines disagree.")
     kind = st.radio("Choose a patient", list(KINDS), horizontal=True,
                     format_func=lambda k: f"{KINDS[k]} – {VERDICT[k]} ({meta[k]['wt']:.2f})")
