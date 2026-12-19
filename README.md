@@ -117,12 +117,12 @@ I put the three cases on **[brain-tumour-explorer.streamlit.app](https://brain-t
 
 If you're new to MRI or machine learning, open **Start here**. It walks through what the two scans show, where the experts marked the tumour and how closely my model matched them. A slider sets how sure the model has to be before it marks a voxel, and the picture and match score update as you move it. **Expert view** has the three-plane cuts and the 3D surfaces.
 
-I'd start with Patient C (BRATS_077) and the active edge in step 3. The experts marked 0.3 ml there. Even when I let the model mark anything it's at least 5% sure of, the match only reaches 0.09.
+I'd start with Patient C (BRATS_077) and the enhancing tumour in step 3. The experts marked 0.3 ml there. Even when I let the model mark anything it's at least 5% sure of, the match only reaches 0.09.
 
 | Tab | What you get |
 |---|---|
 | Start here | What FLAIR and T1 with contrast show, the expert outlines in plain names, and the model's outline coloured by where both marked, where only the model marked and where only the experts did. A live match score and a chart of how it changes with the confidence the model needs. |
-| Expert view | Axial, coronal and sagittal slices through any point, with the reference outline in teal and the model's dashed in yellow, and a button to jump back to the tumour. A 3D surface of both outlines you can turn, and each region's Dice and volume in ml. |
+| Expert view | Axial, coronal and sagittal slices through any point, with the reference outline in teal and the model's dashed in yellow, and a button to centre on the tumour. A 3D surface of both outlines you can turn, and each region's Dice and volume in ml. |
 
 ## Where each part comes from
 
