@@ -79,6 +79,14 @@ The means sit below the medians because a few patients score very low. Dice puni
 
 </div>
 
+<div align="center">
+
+<img src="docs/media/sweep.webp" width="100%" alt="Animation: axial slices sweep up and back down through the typical test patient (BRATS_319), one every 2 mm. Left, FLAIR with the whole-tumour outlines; right, T1 with contrast with the enhancing-tumour outlines. The teal reference and yellow dashed model outlines stay close on almost every slice; the model adds a few small specks the reference does not have.">
+
+<sub>The typical test patient, slice by slice. Teal is the reference, yellow dashed is the model. Drawn by `animate.py` from the example scans (CC BY-SA 4.0).</sub>
+
+</div>
+
 <details>
 <summary><b>Show the training curves</b></summary>
 
@@ -89,6 +97,14 @@ The means sit below the medians because a few patients score very low. Dice puni
 </details>
 
 ## The explorer
+
+<div align="center">
+
+<img src="docs/media/surface.webp" width="100%" alt="Animation: two brains turn side by side, the reference on the left and the model on the right, for the typical test patient. Inside each faint brain surface, the whole tumour is teal, the tumour core yellow and the enhancing tumour violet. The two sets of regions have nearly the same shape and place; the model's whole tumour has a few extra small islands.">
+
+<sub>The same patient in 3D: the reference regions on the left, the model's on the right. The enhancing tumour (violet) is a rim that wraps most of the core. Drawn by `animate.py`; the explorer lets you turn it yourself.</sub>
+
+</div>
 
 **[brain-tumour-explorer.streamlit.app](https://brain-tumour-explorer.streamlit.app)** shows the three example test patients in 3D. The scans may be shared under their licence, so it runs online, unlike the bleed project's explorer.
 
@@ -145,7 +161,7 @@ python -m venv .venv
 ### Train and evaluate
 
 ```bash
-.venv/Scripts/python -m pytest                                                  # 18 unit tests, no data needed
+.venv/Scripts/python -m pytest                                                  # 19 unit tests, no data needed
 .venv/Scripts/python prepare.py TASK01_DIR data/prepared                        # crop, scale, split: about 25 minutes
 .venv/Scripts/python train.py --data data/prepared --out runs/my_run --epochs 120 --resume
 .venv/Scripts/python evaluate.py --data data/prepared --run runs/my_run         # test patients, once
@@ -172,6 +188,7 @@ It reads `examples/`, which `evaluate.py` rewrites with your own run's good, typ
 | `tumourmri/metrics.py`, `tumourmri/report.py` | Dice per region, patient bootstrap, example picks, 8-bit greys |
 | `evaluate.py`, `summarize.py` | one scoring run on the test patients, then the table and charts |
 | `tumourmri/view.py`, `explorer.py` | plane cuts and tumour surfaces, and the Streamlit app |
+| `animate.py` | the two README animations |
 | `progress.py` | live progress bars for every stage |
 
 ### Limitations
@@ -190,8 +207,8 @@ It reads `examples/`, which `evaluate.py` rewrites with your own run's good, typ
 - Data: nibabel 5.5 reads the NIfTI scans; NumPy and pandas handle arrays and tables.
 - Evaluation and plots: project-specific Dice and patient bootstrap, matplotlib with `observatory.mplstyle`.
 - Explorer: Streamlit 1.68 with `.streamlit/config.toml` and the self-hosted fonts, plotly for the 3D surfaces and scikit-image for marching cubes.
-- README graphics: SVG banner, figures strip and pipeline diagram drawn in Python with embedded fonts.
-- Tests: 18 pytest tests on small synthetic volumes, covering the regions, scaling, split, Dice, the model's shape, crops, the bootstrap, the summary, the viewer helpers, the explorer and the progress bar.
+- README graphics: SVG banner, figures strip and pipeline diagram drawn in Python with embedded fonts; `animate.py` draws the slice sweep and the turning 3D view with matplotlib and saves them as animated WebP with Pillow.
+- Tests: 19 pytest tests on small synthetic volumes, covering the regions, scaling, split, Dice, the model's shape, crops, the bootstrap, the summary, the viewer helpers, the explorer, the animations and the progress bar.
 
 </details>
 
@@ -222,4 +239,4 @@ Accessed 19 December 2026.
 
 ## Licence
 
-Code: [MIT](LICENSE). Fonts in `static/fonts/`: SIL Open Font License 1.1. The scans and labels are under CC BY-SA 4.0 from the Medical Segmentation Decathlon. The three example cases in `examples/`, `runs/2026-12-18/examples.png` and the banner's outlines are adaptations of that data, shared under the same licence. Other charts and graphics are this project's own. See [DATA-LICENCES.md](DATA-LICENCES.md).
+Code: [MIT](LICENSE). Fonts in `static/fonts/`: SIL Open Font License 1.1. The scans and labels are under CC BY-SA 4.0 from the Medical Segmentation Decathlon. The three example cases in `examples/`, `runs/2026-12-18/examples.png`, the two animations in `docs/media/` and the banner's outlines are adaptations of that data, shared under the same licence. Other charts and graphics are this project's own. See [DATA-LICENCES.md](DATA-LICENCES.md).
