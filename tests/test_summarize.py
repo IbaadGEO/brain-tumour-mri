@@ -24,7 +24,8 @@ def _fake_run(tmp_path):
     meta = {}
     for kind in ("good", "typical", "hard"):
         grey = rng.integers(1, 255, lab.shape).astype(np.uint8)
-        np.savez_compressed(ex / f"{kind}.npz", flair=grey, t1gd=grey, ref=lab, model=lab)
+        prob = (np.stack([lab > 0, lab >= 2, lab == 3]) * 230).astype(np.uint8)
+        np.savez_compressed(ex / f"{kind}.npz", flair=grey, t1gd=grey, ref=lab, model=lab, prob=prob)
         meta[kind] = {"patient": "BRATS_001", "wt": 0.9, "tc": 0.8, "et": None}
     (ex / "examples.json").write_text(json.dumps(meta))
     return run, ex

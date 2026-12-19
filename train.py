@@ -53,11 +53,16 @@ def collate(batch):  # each item is a list of crops
 
 
 @torch.no_grad()
-def predict_case(model, img: np.ndarray, device: str) -> np.ndarray:
+def predict_prob(model, img: np.ndarray, device: str) -> np.ndarray:
+    """Sigmoid confidence per region, (3, x, y, z) float32."""
     x = torch.as_tensor(img[None]).to(device)
-    with torch.autocast(device, dtype=torch.bfloat16):
+    with torch.no_grad(), torch.autocast(device, dtype=torch.bfloat16):
         logits = sliding_window_inference(x, ROI, 2, model, overlap=0.25)
-    return (torch.sigmoid(logits[0].float()) > 0.5).cpu().numpy().astype(np.uint8)
+    return torch.sigmoid(logits[0].float()).cpu().numpy()
+
+
+def predict_case(model, img: np.ndarray, device: str) -> np.ndarray:
+    return (predict_prob(model, img, device) > 0.5).astype(np.uint8)
 
 
 def evaluate(model, data: Path, ids: list[str], device: str) -> pd.DataFrame:

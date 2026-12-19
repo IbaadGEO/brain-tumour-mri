@@ -1,5 +1,5 @@
-"""Tumour explorer: three linked planes and a 3D surface for the example test patients,
-with the reference outline next to the model's.
+"""Tumour explorer: a plain-language guide for newcomers, then three linked planes and a 3D surface
+for the example test patients, with the reference outline next to the model's.
 
 Run: streamlit run explorer.py              (reads examples/)
      TUMOUR_EXAMPLES=DIR streamlit run explorer.py   (reads another folder)
@@ -14,18 +14,41 @@ from pathlib import Path
 import numpy as np
 
 from tumourmri.data import REGIONS, to_regions
+from tumourmri.guide import (AGREE, EXTRA, MISSED, REGION_COLOURS, agreement, axial, brain_slices, busiest_slice, cut,
+                             dice, dice_curve, paint)
 from tumourmri.view import centre, planes, surface
 
 ROOT = Path(__file__).parent
 REF, MODEL = "#56c7b8", "#f2c94c"
-KINDS = {"good": "Good", "typical": "Typical", "hard": "Hard"}
+KINDS = {"good": "Patient A", "typical": "Patient B", "hard": "Patient C"}
+VERDICT = {"good": "the computer did very well", "typical": "a typical result", "hard": "the hardest case"}
 SCANS = {"flair": "FLAIR", "t1gd": "T1 with contrast (T1gd)"}
+PLAIN = ("Whole affected area", "Tumour itself", "Active edge")
+PLAIN_WHAT = ("the tumour plus the swelling around it",
+              "the tumour without the swelling",
+              "the part that lights up after the dye, usually the most active tissue")
 CREDIT = ("Scans and reference labels: Medical Segmentation Decathlon, Task01 BrainTumour (BraTS 2016 and 2017), "
           "CC BY-SA 4.0. Shown here as 8-bit greys cropped to the brain, with this project's model outlines added.")
 
 
 def examples_dir() -> Path:
     return Path(os.environ.get("TUMOUR_EXAMPLES", ROOT / "examples"))
+
+
+def big(img: np.ndarray, k: int = 3) -> np.ndarray:
+    """Nearest-neighbour enlargement so the browser doesn't blur 1 mm voxels."""
+    return img.repeat(k, 0).repeat(k, 1)
+
+
+def chip(colour: str, text: str) -> str:
+    return f'<span style="color:{colour}">■</span> {text}'
+
+
+def ml(mask: np.ndarray) -> str:
+    v = mask.sum() / 1000
+    if v >= 2.5:
+        return f"{v:.1f} ml (about {v / 5:.0f} teaspoons)"
+    return f"{v:.1f} ml" if v >= 1 or v == 0 else f"{v:.2f} ml"
 
 
 def plane_figure(scan, ref, model, xyz, show_ref, show_model):
@@ -69,6 +92,125 @@ def surface_figure(ref, model, show_ref, show_model):
     return fig
 
 
+def guide(st, kind, e):
+    ref_all = to_regions(e["ref"]).astype(bool)
+    lo, hi = brain_slices(e["flair"])
+    start = busiest_slice(ref_all[0])
+
+    @st.fragment
+    def step_scans():
+        st.subheader("1. What an MRI scan shows")
+        st.write("An MRI scanner takes pictures of thin slices through the head. Move the slider to travel from "
+                 "the bottom of the head to the top. Each patient has several kinds of picture; here are two.")
+        z = st.slider("Slice, bottom to top of the head", lo, hi, start, key=f"g1_{kind}")
+        c1, c2 = st.columns(2)
+        c1.image(big(axial(e["flair"], z)), width=400)
+        c1.caption("**FLAIR.** Fluid and swelling show up bright, so the whole affected area stands out.")
+        c2.image(big(axial(e["t1gd"], z)), width=400)
+        c2.caption("**T1 with contrast.** A dye injected into the blood leaks into active tumour, so its edge "
+                   "lights up.")
+
+    @st.fragment
+    def step_experts():
+        st.subheader("2. Where the experts marked the tumour")
+        st.write("Specialists went through every slice and coloured in three areas. The areas sit inside each "
+                 "other, like the layers of an onion: the active edge is part of the tumour, and the tumour is part of "
+                 "the whole affected area. Untick a layer to see what is under it.")
+        show = [st.checkbox(f"{PLAIN[i]}: {PLAIN_WHAT[i]}", True, key=f"g2r{i}_{kind}") for i in range(3)]
+        z = st.slider("Slice, bottom to top of the head", lo, hi, start, key=f"g2_{kind}")
+        bands = (ref_all[0] & ~ref_all[1], ref_all[1] & ~ref_all[2], ref_all[2])  # each pixel gets one colour
+        st.image(big(paint(axial(e["flair"], z), [(axial(bands[i], z), REGION_COLOURS[i])
+                                                  for i in range(3) if show[i]])), width=480)
+        st.markdown(" &nbsp; ".join(chip(REGION_COLOURS[i], f"{PLAIN[i]}: {ml(ref_all[i])}") for i in range(3)),
+                    unsafe_allow_html=True)
+        st.caption("Each tiny square in the picture is 1 mm across, so 1,000 of them stacked in 3D make 1 ml.")
+
+    @st.fragment
+    def step_model():
+        st.subheader("3. Did the computer get it right?")
+        st.write("The computer was never shown this patient while it was learning. For every tiny cube of the "
+                 "scan it gives a confidence from 0 to 100% that the cube belongs to the area. The slider below "
+                 "sets how sure it has to be before it colours a cube in.")
+        r = st.radio("Area", range(3), format_func=lambda i: PLAIN[i], horizontal=True, key=f"g3r_{kind}")
+        ref = ref_all[r]
+        prob = e["prob"][r]
+        conf = st.slider("How sure the computer must be (%)", 5, 95, 50, step=5, key=f"g3c_{kind}",
+                         help="50% is what the computer actually used, and what all the scores in the project use.")
+        model = prob >= cut(conf)
+        z = st.slider("Slice, bottom to top of the head", lo, hi, busiest_slice(ref) if ref.any() else start,
+                      key=f"g3z_{kind}_{r}")
+        both, extra, missed = agreement(ref, model)
+        c1, c2 = st.columns([3, 2])
+        c1.image(big(paint(axial(e["flair"], z), [(axial(both, z), AGREE), (axial(extra, z), EXTRA),
+                                                  (axial(missed, z), MISSED)], alpha=0.7)), width=480)
+        c1.markdown(" &nbsp; ".join((chip(AGREE, "both marked"), chip(EXTRA, "only the computer"),
+                                     chip(MISSED, "only the experts"))), unsafe_allow_html=True)
+        score = dice(ref, model)
+        c2.metric("Match score for the whole scan", "n/a" if score is None else f"{score:.2f}",
+                  help="1 means the two areas are identical; 0 means they don't overlap at all.")
+        c2.write(f"Experts: **{ml(ref)}**  \nComputer: **{ml(model)}**  \nBoth: **{ml(both)}**")
+        sz = dice(axial(ref, z), axial(model, z))
+        c2.caption("On this slice: " + ("neither marked anything." if sz is None else f"match {sz:.2f}."))
+
+        import altair as alt
+        import pandas as pd
+
+        curve = dice_curve(prob, ref)
+        df = pd.DataFrame({"Confidence needed (%)": range(5, 96, 5),
+                           "Match score": [curve[cut(p)] for p in range(5, 96, 5)]})
+        line = alt.Chart(df).mark_line(color=AGREE).encode(
+            x="Confidence needed (%)", y=alt.Y("Match score", scale=alt.Scale(domain=[0, 1])))
+        rule = alt.Chart(pd.DataFrame({"x": [conf]})).mark_rule(color=EXTRA).encode(x=alt.X("x", title=None))
+        c2.altair_chart((line + rule).properties(height=180), width="stretch")
+        c2.caption("Ask for less confidence and the computer colours in more, catching more but adding extra. "
+                   "Ask for more and it only keeps what it is surest of.")
+
+    step_scans()
+    step_experts()
+    step_model()
+
+
+def expert(st, kind, e, meta):
+    @st.fragment
+    def view():
+        c1, c2 = st.columns(2)
+        scan_key = c1.radio("Scan", list(SCANS), format_func=SCANS.get, horizontal=True, key=f"es_{kind}")
+        region = c2.radio("Region", range(3), format_func=lambda i: REGIONS[i].capitalize(), horizontal=True,
+                          key=f"er_{kind}")
+        c1, c2, c3 = st.columns(3)
+        show_ref = c1.checkbox("Reference outline (teal)", True, key="eref")
+        show_model = c2.checkbox("Model outline (yellow, dashed)", True, key="emod")
+        ref, model = to_regions(e["ref"])[region].astype(bool), to_regions(e["model"])[region].astype(bool)
+        scan = e[scan_key]
+        keys = [f"e{a}_{kind}_{region}" for a in "xyz"]
+
+        def recentre():
+            for k, c in zip(keys, centre(ref)):
+                st.session_state[k] = c
+
+        c3.button("Back to the tumour", on_click=recentre)
+        cx, cy, cz = centre(ref)
+        s1, s2, s3 = st.columns(3)
+        x = s1.slider("Left to right", 0, scan.shape[0] - 1, cx, key=keys[0])
+        y = s2.slider("Back to front", 0, scan.shape[1] - 1, cy, key=keys[1])
+        z = s3.slider("Bottom to top", 0, scan.shape[2] - 1, cz, key=keys[2])
+        st.pyplot(plane_figure(scan, ref, model, (x, y, z), show_ref, show_model))
+        st.plotly_chart(surface_figure(ref, model, show_ref, show_model), width="stretch")
+
+    st.write("The same patient with the technical names. Three cuts meet at one point in the head, and a 3D "
+             "view you can turn.")
+    view()
+    m = meta[kind]
+    st.markdown(f"**{m['patient']}**, one of the unseen (test) patients")
+    st.dataframe({"Region": [r.capitalize() for r in REGIONS],
+                  "Dice": ["n/a" if m[k] is None else f"{m[k]:.3f}" for k in ("wt", "tc", "et")],
+                  "Reference (ml)": [f"{to_regions(e['ref'])[i].sum() / 1000:.1f}" for i in range(3)],
+                  "Model (ml)": [f"{to_regions(e['model'])[i].sum() / 1000:.1f}" for i in range(3)]},
+                 hide_index=True)
+    st.caption("Voxels are 1 mm, so 1,000 voxels make 1 ml. Dice is 1 when the outlines match exactly "
+               "and 0 when they don't overlap.")
+
+
 def app():
     import streamlit as st
 
@@ -79,39 +221,22 @@ def app():
         return
     meta = json.loads((ex / "examples.json").read_text())
 
+    @st.cache_resource
+    def load(kind):
+        return dict(np.load(ex / f"{kind}.npz"))
+
     st.title("Brain Tumour MRI explorer")
-    st.caption("A 3D U-Net outlines glioma regions on unseen (test) patients. Compare its outline with the "
-               "reference drawn by expert raters.")
-
-    with st.sidebar:
-        kind = st.radio("Test patient", list(KINDS), format_func=lambda k: f"{KINDS[k]} (whole-tumour Dice "
-                        f"{meta[k]['wt']:.2f})")
-        scan_key = st.radio("Scan", list(SCANS), format_func=SCANS.get)
-        region = st.radio("Region", range(3), format_func=lambda i: REGIONS[i].capitalize())
-        show_ref = st.checkbox("Reference outline (teal)", True)
-        show_model = st.checkbox("Model outline (yellow, dashed)", True)
-
-    e = np.load(ex / f"{kind}.npz")
-    ref, model = to_regions(e["ref"])[region].astype(bool), to_regions(e["model"])[region].astype(bool)
-    scan = e[scan_key]
-    cx, cy, cz = centre(ref)
-    c1, c2, c3 = st.columns(3)
-    x = c1.slider("Left to right", 0, scan.shape[0] - 1, cx)
-    y = c2.slider("Back to front", 0, scan.shape[1] - 1, cy)
-    z = c3.slider("Bottom to top", 0, scan.shape[2] - 1, cz)
-    st.pyplot(plane_figure(scan, ref, model, (x, y, z), show_ref, show_model))
-
-    left = right = st
-    left.plotly_chart(surface_figure(ref, model, show_ref, show_model), width="stretch")
-    m = meta[kind]
-    right.markdown(f"**{m['patient']}**, one of the unseen (test) patients")
-    right.dataframe({"Region": [r.capitalize() for r in REGIONS],
-                     "Dice": ["n/a" if m[k] is None else f"{m[k]:.3f}" for k in ("wt", "tc", "et")],
-                     "Reference (ml)": [f"{to_regions(e['ref'])[i].sum() / 1000:.1f}" for i in range(3)],
-                     "Model (ml)": [f"{to_regions(e['model'])[i].sum() / 1000:.1f}" for i in range(3)]},
-                    hide_index=True)
-    right.caption("Voxels are 1 mm, so 1,000 voxels make 1 ml. Dice is 1 when the outlines match exactly "
-                  "and 0 when they don't overlap.")
+    st.caption("A computer model learned to outline brain tumours on MRI scans. See how its outline compares "
+               "with the one drawn by specialists, on three patients it never saw while learning.")
+    kind = st.radio("Patient", list(KINDS), horizontal=True,
+                    format_func=lambda k: f"{KINDS[k]}: {VERDICT[k]} (match {meta[k]['wt']:.2f})")
+    e = load(kind)
+    start, expert_tab = st.tabs(["Start here", "Expert view"])
+    with start:
+        guide(st, kind, e)
+    with expert_tab:
+        expert(st, kind, e, meta)
+    st.divider()
     st.caption(CREDIT + " Not a medical device.")
 
 

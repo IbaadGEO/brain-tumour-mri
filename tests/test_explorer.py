@@ -9,9 +9,15 @@ def test_explorer_renders_every_example(tmp_path, monkeypatch):
     at = AppTest.from_file("../explorer.py", default_timeout=60).run()
     assert not at.exception
     for kind in ("typical", "hard"):
-        at.sidebar.radio[0].set_value(kind).run()
+        at.radio[0].set_value(kind).run()
         assert not at.exception
-    at.sidebar.radio[2].set_value(2).run()  # enhancing tumour
+    for area in range(3):  # each area in the guide's last step
+        at.radio(key=f"g3r_hard").set_value(area).run()
+        assert not at.exception
+    at.slider(key="g3c_hard").set_value(5).run()
+    assert not at.exception
+    at.radio(key="er_hard").set_value(2).run()  # enhancing tumour in the expert view
+    at.button[0].click().run()  # back to the tumour
     assert not at.exception
 
 

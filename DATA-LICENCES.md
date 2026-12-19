@@ -6,7 +6,7 @@ The MIT licence in `LICENSE` covers the code only. The scans and labels come fro
 |---|---|---|
 | MRI scans (NIfTI, four sequences) and the reference labels | Not included, because of size (7.6 GB). Available from medicaldecathlon.com | CC BY-SA 4.0: credit the source and share adapted material under the same licence |
 | The converted copy made by `prepare.py` (`*_img.npy`, `*_lab.npy`) | Not included (git-ignored) | CC BY-SA 4.0, as an adaptation of the data |
-| Three example test patients in `examples/` (FLAIR and T1gd as 8-bit greys cropped to the brain, the reference labels and this project's model labels) | Included, and shown by the explorer and the README charts | CC BY-SA 4.0, as an adaptation of the data. Credit: Medical Segmentation Decathlon, Task01 BrainTumour (BraTS 2016 and 2017) |
+| Three example test patients in `examples/` (FLAIR and T1gd as 8-bit greys cropped to the brain, the reference labels, this project's model labels and its confidence for each region) | Included, and shown by the explorer and the README charts | CC BY-SA 4.0, as an adaptation of the data. Credit: Medical Segmentation Decathlon, Task01 BrainTumour (BraTS 2016 and 2017) |
 | `runs/*/examples.png` | Included | CC BY-SA 4.0, because it draws slices of the example scans |
 | Trained weights (`runs/*/checkpoints/`) | Not included (git-ignored) | Kept out to keep the repository small |
 | Results tables and the other charts in `runs/` | Included | Summary numbers computed by this project |

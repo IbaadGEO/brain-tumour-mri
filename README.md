@@ -113,16 +113,16 @@ I ranked the test patients by whole-tumour Dice and picked the best, middle and 
 
 </div>
 
-I put the three cases on **[brain-tumour-explorer.streamlit.app](https://brain-tumour-explorer.streamlit.app)** so you can rotate the surfaces and check the slices yourself. The dataset licence allows me to share these examples with attribution.
+I put the three cases on **[brain-tumour-explorer.streamlit.app](https://brain-tumour-explorer.streamlit.app)**. The dataset licence allows me to share these examples with attribution.
 
-I'd start with BRATS_077. Select the whole tumour, compare the two volumes, then rotate the outlines to see where they disagree. Switch to the enhancing tumour to find the patch the model missed.
+If you're new to MRI or machine learning, open **Start here**. It walks through what the two scans show, where the experts marked the tumour and how closely my model matched them. A slider sets how sure the model has to be before it marks a voxel, and the picture and match score update as you move it. **Expert view** has the three-plane cuts and the 3D surfaces.
 
-| You choose | You get |
+I'd start with Patient C (BRATS_077) and the active edge in step 3. The experts marked 0.3 ml there. Even when I let the model mark anything it's at least 5% sure of, the match only reaches 0.09.
+
+| Tab | What you get |
 |---|---|
-| A test patient | The good, typical or hard case above. |
-| A scan and a region | FLAIR or T1 with contrast; whole tumour, tumour core or enhancing tumour. |
-| A point in the head | Axial, coronal and sagittal slices through it, with the reference outline in teal and the model's dashed in yellow. |
-| | A 3D surface of both outlines you can turn, and each region's Dice and volume in ml. |
+| Start here | What FLAIR and T1 with contrast show, the expert outlines in plain names, and the model's outline coloured by where both marked, where only the model marked and where only the experts did. A live match score and a chart of how it changes with the confidence the model needs. |
+| Expert view | Axial, coronal and sagittal slices through any point, with the reference outline in teal and the model's dashed in yellow, and a button to jump back to the tumour. A 3D surface of both outlines you can turn, and each region's Dice and volume in ml. |
 
 ## Where each part comes from
 
@@ -170,7 +170,7 @@ python -m venv .venv
 ### Train and evaluate
 
 ```bash
-.venv/Scripts/python -m pytest                                                  # 19 unit tests, no data needed
+.venv/Scripts/python -m pytest                                                  # 23 unit tests, no data needed
 .venv/Scripts/python prepare.py TASK01_DIR data/prepared                        # crop, scale, split: about 25 minutes
 .venv/Scripts/python train.py --data data/prepared --out runs/my_run --epochs 120 --resume
 .venv/Scripts/python evaluate.py --data data/prepared --run runs/my_run         # test patients, once
@@ -196,7 +196,7 @@ The explorer reads from `examples/`. Running `evaluate.py` replaces those exampl
 | `tumourmri/model.py`, `train.py` | MONAI 3D U-Net, random crops, bfloat16 training, sliding-window tuning checks, resumable checkpoints |
 | `tumourmri/metrics.py`, `tumourmri/report.py` | Dice per region, patient bootstrap, example picks, 8-bit greys |
 | `evaluate.py`, `summarize.py` | one scoring run on the test patients, then the table and charts |
-| `tumourmri/view.py`, `explorer.py` | plane cuts and tumour surfaces, and the Streamlit app |
+| `tumourmri/view.py`, `tumourmri/guide.py`, `explorer.py` | plane cuts, tumour surfaces, the guide's colouring and match scores, and the Streamlit app |
 | `animate.py` | the two README animations |
 | `progress.py` | live progress bars for every stage |
 
@@ -217,7 +217,7 @@ The explorer reads from `examples/`. Running `evaluate.py` replaces those exampl
 - Evaluation and plots: project-specific Dice and patient bootstrap, matplotlib with `observatory.mplstyle`.
 - Explorer: Streamlit 1.68 with `.streamlit/config.toml` and the self-hosted fonts, plotly for the 3D surfaces and scikit-image for marching cubes.
 - README graphics: SVG banner, figures strip and pipeline diagram drawn in Python with embedded fonts; `animate.py` draws the slice sweep and the turning 3D view with matplotlib and saves them as animated WebP with Pillow.
-- Tests: 19 pytest tests on small synthetic volumes, covering the regions, scaling, split, Dice, the model's shape, crops, the bootstrap, the summary, the viewer helpers, the explorer, the animations and the progress bar.
+- Tests: 23 pytest tests on small synthetic volumes, covering the regions, scaling, split, Dice, the model's shape, crops, the bootstrap, the summary, the viewer helpers, the plain-language guide, the explorer, the animations and the progress bar.
 
 </details>
 
