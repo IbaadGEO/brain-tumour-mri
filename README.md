@@ -45,7 +45,7 @@ I split the 484 patients once using a fixed seed. You can check which patients w
 | 73 tuning patients | Every five epochs I ran the model on the full scans and kept the checkpoint with the highest mean Dice. That ended up being epoch 120. |
 | 72 test patients | Once I'd chosen the checkpoint, I used a sliding 128³ window to outline each full scan and scored it once. |
 
-The 120 epochs took about 2 hours and 20 minutes on my RTX 3060 Ti. I combined Dice loss with cross-entropy and used AdamW with a cosine learning rate, random flips, brightness changes and bfloat16 mixed precision.
+The 120 epochs took about 2 hours and 20 minutes on a single consumer GPU. I combined Dice loss with cross-entropy and used AdamW with a cosine learning rate, random flips, brightness changes and bfloat16 mixed precision.
 
 ## Results
 
@@ -159,7 +159,7 @@ Download `Task01_BrainTumour.tar` (7.6 GB) from medicaldecathlon.com and unpack 
 
 ### Install
 
-I used Windows 11, Python 3.13.7 and an 8 GB RTX 3060 Ti. If you only want to explore the examples, install `requirements.txt`. For training, install the GPU build of PyTorch first, followed by `requirements-train.txt`.
+I used Python 3.13. Training needs an NVIDIA GPU with at least 8 GB of memory. If you only want to explore the examples, install `requirements.txt`. For training, install the GPU build of PyTorch first, followed by `requirements-train.txt`.
 
 ```bash
 python -m venv .venv
