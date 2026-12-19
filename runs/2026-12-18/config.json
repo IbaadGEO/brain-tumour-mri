@@ -1,0 +1,13 @@
+{
+ "data": "data/prepared",
+ "out": "runs/2026-12-18",
+ "epochs": "120",
+ "crops": "2",
+ "batch": "1",
+ "lr": "0.001",
+ "val_every": "5",
+ "max_cases": "0",
+ "workers": "4",
+ "seed": "0",
+ "resume": "True"
+}

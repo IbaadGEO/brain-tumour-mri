@@ -1,0 +1,6 @@
+# The explorer only (also what Streamlit Community Cloud installs). Training needs requirements-train.txt.
+numpy==2.5.5
+matplotlib==3.11.2
+plotly==7.2.0
+scikit-image==0.26.0
+streamlit==1.68.0

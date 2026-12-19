@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+runs/**/checkpoints/
+*.npy
+*.npz
+*.pt
+*.tar
+*.nii.gz
+!examples/*.npz
+.superpowers/

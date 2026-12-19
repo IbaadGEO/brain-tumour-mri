@@ -1,0 +1,20 @@
+{
+ "good": {
+  "patient": "BRATS_451",
+  "wt": 0.97,
+  "tc": 0.956,
+  "et": 0.96
+ },
+ "typical": {
+  "patient": "BRATS_319",
+  "wt": 0.907,
+  "tc": 0.95,
+  "et": 0.888
+ },
+ "hard": {
+  "patient": "BRATS_077",
+  "wt": 0.593,
+  "tc": 0.183,
+  "et": 0.0
+ }
+}
