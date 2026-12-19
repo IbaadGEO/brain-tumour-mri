@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 
 from tumourmri.data import REGIONS, to_regions
-from tumourmri.guide import (AGREE, EXTRA, MISSED, REGION_COLOURS, agreement, axial, brain_slices, busiest_slice, cut,
-                             dice, dice_curve, paint)
+from tumourmri.guide import (AGREE, EXTRA, MISSED, REGION_COLOURS, agreement, atlas, axial, brain_slices,
+                             busiest_slice, cut, dice, dice_curve, paint)
 from tumourmri.view import centre, planes, surface
 
 ROOT = Path(__file__).parent
@@ -49,6 +49,58 @@ def ml(mask: np.ndarray) -> str:
     if v >= 2.5:
         return f"{v:.1f} ml (about {v / 5:.0f} teaspoons)"
     return f"{v:.1f} ml" if v >= 1 or v == 0 else f"{v:.2f} ml"
+
+
+LIVE_CSS = """
+.live { border: 1px solid rgba(214,222,230,.12); border-radius: 4px; padding: 8px; background: #161c22; }
+.bar { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+button { font: 600 12px "Barlow Semi Condensed", sans-serif; text-transform: uppercase; letter-spacing: .12em;
+  border-radius: 4px; padding: 4px 12px; cursor: pointer; border: 1px solid rgba(214,222,230,.22); background: none; color: #e8e4da; }
+button.play { background: #56c7b8; color: #0b0f13; border-color: #56c7b8; }
+button:focus-visible { outline: 2px solid #56c7b8; outline-offset: 2px; }
+.cap { font: 13px Manrope, sans-serif; color: #8b949a; margin-left: 4px; }
+canvas { display: block; }
+"""
+CONFS = list(range(5, 96, 5))
+
+
+def live(st, key, height, caption, **data):
+    """A moving diagram with Play/Pause (tumourmri/live.js); every frame and value it draws is passed in here."""
+    import streamlit.components.v2 as components
+
+    component = components.component("tumour_live", js=(ROOT / "tumourmri" / "live.js").read_text(encoding="utf-8"),
+                                      css=LIVE_CSS)
+    component(key=key, data={"scene": "frames", "height": height, "caption": caption, **data})
+
+
+def sweep_frames(e, ref_all, layers: bool) -> dict:
+    """Bottom-to-top slice sweep: FLAIR and T1gd side by side, or FLAIR with the expert layers painted on."""
+    lo, hi = brain_slices(e["flair"])
+    zs = list(range(lo, hi + 1, 2))
+    bands = (ref_all[0] & ~ref_all[1], ref_all[1] & ~ref_all[2], ref_all[2])
+    frames = []
+    for z in zs:
+        if layers:
+            frames.append(paint(axial(e["flair"], z), [(axial(bands[i], z), REGION_COLOURS[i]) for i in range(3)]))
+        else:
+            frames.append(np.concatenate([axial(e["flair"], z), np.zeros((axial(e["flair"], z).shape[0], 6), np.uint8),
+                                          axial(e["t1gd"], z)], axis=1))
+    return {**atlas(frames), "labels": [f"slice {z - lo + 1} of {hi - lo + 1}" for z in zs]}
+
+
+def confidence_frames(e, ref, prob, z) -> dict:
+    """The agreement map on one slice as the confidence the computer needs rises from 5% to 95%."""
+    curve = dice_curve(prob, ref)
+    frames, scores = [], []
+    for c in CONFS:
+        model = prob >= cut(c)
+        both, extra, missed = agreement(ref, model)
+        frames.append(paint(axial(e["flair"], z), [(axial(both, z), AGREE), (axial(extra, z), EXTRA),
+                                                   (axial(missed, z), MISSED)], alpha=0.7))
+        v = curve[cut(c)]
+        scores.append(0.0 if np.isnan(v) else round(float(v), 3))
+    return {**atlas(frames), "curve": scores, "xfrom": "5%", "xto": "95%", "xlabel": "how sure it must be",
+            "readout": [f"{c}% sure: match {v:.2f}" for c, v in zip(CONFS, scores)]}
 
 
 def plane_figure(scan, ref, model, xyz, show_ref, show_model):
@@ -93,6 +145,13 @@ def surface_figure(ref, model, show_ref, show_model):
 
 
 def guide(st, kind, e):
+    cache = st.session_state.setdefault("frames", {})
+
+    def cached(key, make):  # frames are built once per patient and area, then reused on every rerun
+        if key not in cache:
+            cache[key] = make()
+        return cache[key]
+
     ref_all = to_regions(e["ref"]).astype(bool)
     lo, hi = brain_slices(e["flair"])
     start = busiest_slice(ref_all[0])
@@ -102,6 +161,9 @@ def guide(st, kind, e):
         st.subheader("1. What an MRI scan shows")
         st.write("An MRI scanner takes pictures of thin slices through the head. Move the slider to travel from "
                  "the bottom of the head to the top. Each patient has several kinds of picture; here are two.")
+        live(st, f"live1_{kind}", 360, "Watch: travelling from the bottom of the head to the top (FLAIR left, "
+             "T1 with contrast right)", seconds=9, **cached(f"sweep1_{kind}", lambda: sweep_frames(e, ref_all, False)))
+        st.markdown("**Try it yourself**")
         z = st.slider("Slice, bottom to top of the head", lo, hi, start, key=f"g1_{kind}")
         c1, c2 = st.columns(2)
         c1.image(big(axial(e["flair"], z)), width=400)
@@ -116,6 +178,9 @@ def guide(st, kind, e):
         st.write("Specialists went through every slice and coloured in three areas. The areas sit inside each "
                  "other, like the layers of an onion: the active edge is part of the tumour, and the tumour is part of "
                  "the whole affected area. Untick a layer to see what is under it.")
+        live(st, f"live2_{kind}", 380, "Watch: the expert layers, bottom of the head to the top", seconds=9,
+             **cached(f"sweep2_{kind}", lambda: sweep_frames(e, ref_all, True)))
+        st.markdown("**Try it yourself**")
         show = [st.checkbox(f"{PLAIN[i]}: {PLAIN_WHAT[i]}", True, key=f"g2r{i}_{kind}") for i in range(3)]
         z = st.slider("Slice, bottom to top of the head", lo, hi, start, key=f"g2_{kind}")
         bands = (ref_all[0] & ~ref_all[1], ref_all[1] & ~ref_all[2], ref_all[2])  # each pixel gets one colour
@@ -128,17 +193,22 @@ def guide(st, kind, e):
     @st.fragment
     def step_model():
         st.subheader("3. Did the computer get it right?")
-        st.write("The computer was never shown this patient while it was learning. For every tiny cube of the "
-                 "scan it gives a confidence from 0 to 100% that the cube belongs to the area. The slider below "
+        st.write("This is one of the unseen (test) patients: the computer did not learn from it. For every tiny "
+                 "cube of the scan it gives a confidence from 0 to 100% that the cube belongs to the area. The slider below "
                  "sets how sure it has to be before it colours a cube in.")
         r = st.radio("Area", range(3), format_func=lambda i: PLAIN[i], horizontal=True, key=f"g3r_{kind}")
         ref = ref_all[r]
         prob = e["prob"][r]
+        zb = busiest_slice(ref) if ref.any() else start
+        live(st, f"live3_{kind}_{r}", 360, "Watch: the computer asked to be more and more sure, on the slice with the "
+             "most tumour", seconds=8, **cached(f"conf_{kind}_{r}", lambda: confidence_frames(e, ref, prob, zb)))
+        st.markdown(" &nbsp; ".join((chip(AGREE, "both marked"), chip(EXTRA, "only the computer"),
+                                     chip(MISSED, "only the experts"))), unsafe_allow_html=True)
+        st.markdown("**Try it yourself**")
         conf = st.slider("How sure the computer must be (%)", 5, 95, 50, step=5, key=f"g3c_{kind}",
                          help="50% is what the computer actually used, and what all the scores in the project use.")
         model = prob >= cut(conf)
-        z = st.slider("Slice, bottom to top of the head", lo, hi, busiest_slice(ref) if ref.any() else start,
-                      key=f"g3z_{kind}_{r}")
+        z = st.slider("Slice, bottom to top of the head", lo, hi, zb, key=f"g3z_{kind}_{r}")
         both, extra, missed = agreement(ref, model)
         c1, c2 = st.columns([3, 2])
         c1.image(big(paint(axial(e["flair"], z), [(axial(both, z), AGREE), (axial(extra, z), EXTRA),
@@ -227,7 +297,7 @@ def app():
 
     st.title("Brain Tumour MRI explorer")
     st.caption("A computer model learned to outline brain tumours on MRI scans. See how its outline compares "
-               "with the one drawn by specialists, on three patients it never saw while learning.")
+               "with the one drawn by specialists, on three unseen (test) patients.")
     kind = st.radio("Patient", list(KINDS), horizontal=True,
                     format_func=lambda k: f"{KINDS[k]}: {VERDICT[k]} (match {meta[k]['wt']:.2f})")
     e = load(kind)
@@ -237,7 +307,7 @@ def app():
     with expert_tab:
         expert(st, kind, e, meta)
     st.divider()
-    st.caption(CREDIT + " Not a medical device.")
+    st.caption(CREDIT)
 
 
 if __name__ == "__main__":

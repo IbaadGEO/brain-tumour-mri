@@ -55,3 +55,22 @@ def brain_slices(scan: np.ndarray) -> tuple[int, int]:
 
 def busiest_slice(mask: np.ndarray) -> int:
     return int(mask.sum((0, 1)).argmax())
+
+
+def atlas(frames: list[np.ndarray], cols: int = 8, quality: int = 85) -> dict:
+    """Pack equal-sized frames (grey or RGB uint8) into one WebP data URL for the moving diagrams."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    fh, fw = frames[0].shape[:2]
+    rows = -(-len(frames) // cols)
+    sheet = np.zeros((rows * fh, cols * fw, 3), np.uint8)
+    for k, f in enumerate(frames):
+        r, c = divmod(k, cols)
+        sheet[r * fh:(r + 1) * fh, c * fw:(c + 1) * fw] = f[..., None] if f.ndim == 2 else f
+    buf = io.BytesIO()
+    Image.fromarray(sheet).save(buf, "WEBP", quality=quality)
+    return {"atlas": "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode(), "cols": cols,
+            "fw": fw, "fh": fh, "count": len(frames)}

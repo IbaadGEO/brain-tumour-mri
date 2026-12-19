@@ -170,7 +170,7 @@ python -m venv .venv
 ### Train and evaluate
 
 ```bash
-.venv/Scripts/python -m pytest                                                  # 23 unit tests, no data needed
+.venv/Scripts/python -m pytest                                                  # 24 unit tests, no data needed
 .venv/Scripts/python prepare.py TASK01_DIR data/prepared                        # crop, scale, split: about 25 minutes
 .venv/Scripts/python train.py --data data/prepared --out runs/my_run --epochs 120 --resume
 .venv/Scripts/python evaluate.py --data data/prepared --run runs/my_run         # test patients, once
@@ -217,7 +217,7 @@ The explorer reads from `examples/`. Running `evaluate.py` replaces those exampl
 - Evaluation and plots: project-specific Dice and patient bootstrap, matplotlib with `observatory.mplstyle`.
 - Explorer: Streamlit 1.68 with `.streamlit/config.toml` and the self-hosted fonts, plotly for the 3D surfaces and scikit-image for marching cubes.
 - README graphics: SVG banner, figures strip and pipeline diagram drawn in Python with embedded fonts; `animate.py` draws the slice sweep and the turning 3D view with matplotlib and saves them as animated WebP with Pillow.
-- Tests: 23 pytest tests on small synthetic volumes, covering the regions, scaling, split, Dice, the model's shape, crops, the bootstrap, the summary, the viewer helpers, the plain-language guide, the explorer, the animations and the progress bar.
+- Tests: 24 pytest tests on small synthetic volumes, covering the regions, scaling, split, Dice, the model's shape, crops, the bootstrap, the summary, the viewer helpers, the plain-language guide, the explorer, the animations and the progress bar.
 
 </details>
 

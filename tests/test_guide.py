@@ -32,3 +32,19 @@ def test_paint_and_brain_slices():
     vol = np.zeros((3, 3, 6), np.uint8)
     vol[1, 1, 2:5] = 9
     assert brain_slices(vol) == (2, 4)
+
+
+def test_atlas_packs_frames_in_order():
+    import base64
+    import io
+
+    from PIL import Image
+
+    from tumourmri.guide import atlas
+
+    frames = [np.full((4, 6), v, np.uint8) for v in (0, 100, 200)]
+    a = atlas(frames, cols=2, quality=100)
+    assert (a["fw"], a["fh"], a["count"], a["cols"]) == (6, 4, 3, 2)
+    sheet = np.asarray(Image.open(io.BytesIO(base64.b64decode(a["atlas"].split(",")[1]))).convert("L"), float)
+    assert sheet.shape == (8, 12)
+    assert abs(sheet[1:3, 7:11].mean() - 100) < 8 and abs(sheet[5:7, 1:5].mean() - 200) < 8
