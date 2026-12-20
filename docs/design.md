@@ -3,7 +3,7 @@
 Approved 18th of December 2026.
 
 ## Intent
-Train a model that outlines brain tumours on MRI, test it on unseen (test) patients, and show the scans with both outlines in a live explorer. A learning project in the same style as the ECG and brain bleed repos. Not a medical device.
+Train a model that outlines brain tumours on MRI, test it on unseen (test) patients, and show the scans with both outlines in a live explorer. A learning project in the same style as the ECG and brain bleed repos.
 
 ## Data
 MSD Task01 BrainTumour (BraTS 2016/2017 cases), 484 labelled scans, CC BY-SA 4.0.

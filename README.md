@@ -246,8 +246,9 @@ Accessed 19th of December 2026.
 
 </details>
 
-> [!NOTE]
-> This project is **not a medical device**. The scans are from the Medical Segmentation Decathlon (CC BY-SA 4.0), shown with credit. Every number and chart traces to the code and outputs in this repository.
+## Notices
+
+This is a learning project and not a medical device. The scans are from the Medical Segmentation Decathlon (CC BY-SA 4.0), shown with credit. Every number and chart traces to the code and outputs in this repository.
 
 ## Licence
 
