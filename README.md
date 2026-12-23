@@ -1,45 +1,34 @@
-# Brain Tumour MRI
+<div align="center">
 
-Three patients, one model. It outlines brain tumours on MRI, and I wanted to see how closely it matches the experts on people it wasn't trained on. Start with the one it got most wrong, or [open all three in the explorer](https://brain-tumour-explorer.streamlit.app).
+# Brain tumour MRI
 
-## Case BRATS_077
+**A 3D U-Net segmenting glioma on MRI into three regions, tested on 72 unseen patients**
 
-<img src="docs/media/film-hard.svg" width="100%" alt="MRI slice of BRATS_077 with a large yellow patch in the cerebellum that only the model marked. Beside it, two bars of nearly equal length, 36.6 ml for the experts and 36.5 ml for the model, offset so that only 21.7 ml overlaps. Match score 0.59.">
+[![Live explorer](https://img.shields.io/badge/live_explorer-brain--tumour--explorer.streamlit.app-56c7b8?style=flat-square)](https://brain-tumour-explorer.streamlit.app) ![Data: MSD Task01](https://img.shields.io/badge/data-MSD_Task01_(BraTS)-2f9e44?style=flat-square) [![Code: MIT](https://img.shields.io/badge/code-MIT-868e96?style=flat-square)](LICENSE)
 
-The experts drew a 36.6 ml tumour. The model drew 36.5 ml. On volume alone I'd have thought it had done really well, but about 15 ml of each outline is somewhere the other isn't. In this slice, the one where they disagree most, the model has marked a large part of the cerebellum that the experts left clear.
+<img src="docs/media/sweep.webp" width="100%" alt="Axial slices through BRATS_319, one every 2 mm. Left: FLAIR with the whole-tumour outlines. Right: T1 with contrast and the enhancing-tumour outlines. The model outline, dashed yellow, follows the teal reference on almost every slice and adds a few small specks.">
 
-It also missed a 0.3 ml patch of enhancing tumour completely.
+<sub>BRATS_319, the median test patient. Reference outline in teal, model outline in dashed yellow. Scan from the Medical Segmentation Decathlon, CC BY-SA 4.0.</sub>
 
-## Case BRATS_319
+| **484** | **0.887** | **0.783** | **0.731** |
+|:---:|:---:|:---:|:---:|
+| patients | Dice, whole tumour | Dice, tumour core | Dice, enhancing tumour |
 
-<img src="docs/media/film-typical.svg" width="100%" alt="MRI slice of BRATS_319 with a yellow rim around the tumour where the model went further than the experts. The bars are 73.4 ml for the experts and 81.8 ml for the model, with 70.4 ml shared. Match score 0.91.">
+**[Open the live explorer](https://brain-tumour-explorer.streamlit.app)** · [Example patients](#example-patients) · [Tumour size](#tumour-size) · [Method](#method) · [Limitations](#limitations) · [References](#references)
 
-This is the middle patient of the 72 I tested. The model covers nearly everything the experts marked, then goes 11.4 ml too far around the edges. Here is the whole scan, one slice at a time, with the experts in teal and the model dashed in yellow:
+<sub>By [Ibaad Sidik](https://github.com/IbaadGEO)</sub>
 
-<img src="docs/media/sweep.webp" width="100%" alt="Animation: axial slices sweep up and back down through the typical test patient (BRATS_319), one every 2 mm. Left, FLAIR with the whole-tumour outlines; right, T1 with contrast with the enhancing-tumour outlines. The teal reference and yellow dashed model outlines stay close on almost every slice; the model adds a few small specks the reference does not have.">
+</div>
 
-## Case BRATS_451
+I trained a 3D U-Net (Çiçek et al., 2016) on the brain tumour task of the Medical Segmentation Decathlon (Antonelli et al., 2022) and measured its agreement with expert outlines on patients outside the training data. Agreement is reported as Dice, which is 1 for identical outlines and 0 for no overlap.
 
-<img src="docs/media/film-good.svg" width="100%" alt="MRI slice of BRATS_451 with thin slivers of colour at the tumour's edge. The bars are 186.3 ml for the experts and 182.7 ml for the model, with 179.0 ml shared. Match score 0.97.">
+## Main results
 
-The best match in the set, and also the largest tumour of the three. Its worst disagreement is the teal patch near the middle of the brain, which the model left out.
-
-I picked these three by how well the whole tumour matched. Ranked by tumour core, BRATS_177 would be the worst and BRATS_271 the best.
-
-<sub>Untinted tumour is where both outlines agree. Each film shows the slice where they disagree most. Scans from the Medical Segmentation Decathlon, CC BY-SA 4.0.</sub>
-
-In the **[explorer](https://brain-tumour-explorer.streamlit.app)** you can move the slider that sets how sure the model has to be. **Start here** explains the scans in plain words, and **Expert view** has three-plane cuts and 3D surfaces you can turn.
-
-<details>
-<summary>BRATS_319 in 3D</summary>
-
-<img src="docs/media/surface.webp" width="100%" alt="Animation: two brains turn side by side, the reference on the left and the model on the right, for the typical test patient. Inside each faint brain surface, the whole tumour is teal, the tumour core yellow and the enhancing tumour violet. The two sets of regions have nearly the same shape and place; the model's whole tumour has a few extra small islands.">
-
-Experts on the left, model on the right. The violet rim of enhancing tumour wraps around most of the core.
-
-</details>
-
-## All 72 patients
+- Mean Dice was 0.887 for whole tumour, 0.783 for tumour core and 0.731 for enhancing tumour.
+- Whole-tumour Dice was 0.8 or above in 62 of 72 patients.
+- Low enhancing-tumour scores were mostly from small volumes. Nine of the ten patients below 0.5 had less than 1 ml.
+- In the 60 patients with at least 1 ml, mean enhancing-tumour Dice was 0.824.
+- Total volume was a poor guide to agreement. In BRATS_077 the volumes differed by 0.1 ml, with a Dice of 0.59.
 
 | Region | Patients scored | Mean Dice | Median | Patients at 0.8 or above |
 |---|---|---|---|---|
@@ -47,39 +36,80 @@ Experts on the left, model on the right. The violet rim of enhancing tumour wrap
 | Tumour core | 72 | 0.783 [0.736, 0.823] | 0.844 | 42 of 72 |
 | Enhancing tumour | 71 | 0.731 [0.665, 0.791] | 0.839 | 45 of 71 |
 
-Dice is the match score: 1 means the outlines overlap perfectly and 0 means they don't touch. The brackets are 95% intervals from resampling the test patients 1,000 times. Whole tumour includes the surrounding oedema, tumour core leaves it out, and enhancing tumour is the part of the core that lights up after contrast. You can read [every patient's scores](runs/2026-12-18/test_dice.csv) or the [full summary](runs/2026-12-18/results.md).
+<sub>Brackets: 95% intervals from resampling the test patients 1,000 times. Whole tumour includes the surrounding oedema, tumour core excludes it, and enhancing tumour is the part of the core that brightens after contrast. One patient had no enhancing tumour in either outline, so Dice is undefined. Data: [scores by patient](runs/2026-12-18/test_dice.csv), [full summary](runs/2026-12-18/results.md).</sub>
 
-### Why the small ones score so badly
+## Example patients
+
+The three patients have the highest, median and lowest whole-tumour Dice in the test set. Each figure shows the slice with the largest disagreement. Teal was marked only by the experts and yellow only by the model.
+
+### Highest: BRATS_451, Dice 0.97
+
+<img src="docs/media/film-good.svg" width="100%" alt="FLAIR slice of BRATS_451 with thin areas of disagreement at the tumour edge. Reference 186.3 ml, model 182.7 ml, 179.0 ml shared. Dice 0.97.">
+
+This is the largest tumour of the three. The main disagreement is an area near the middle of the brain that the model left out.
+
+### Median: BRATS_319, Dice 0.91
+
+<img src="docs/media/film-typical.svg" width="100%" alt="FLAIR slice of BRATS_319 with a yellow rim around the tumour. Reference 73.4 ml, model 81.8 ml, 70.4 ml shared. Dice 0.91.">
+
+The model covered 70.4 of the 73.4 ml marked by the experts and added 11.4 ml, mostly around the edge.
+
+<details>
+<summary>BRATS_319 in 3D</summary>
+
+<img src="docs/media/surface.webp" width="100%" alt="Rotating 3D surfaces for BRATS_319, reference on the left and model on the right. Whole tumour in teal, tumour core in yellow and enhancing tumour in violet. The regions have nearly the same shape and position. The model has a few extra small islands.">
+
+<sub>Reference on the left, model on the right.</sub>
+
+</details>
+
+### Lowest: BRATS_077, Dice 0.59
+
+<img src="docs/media/film-hard.svg" width="100%" alt="FLAIR slice of BRATS_077 with a large yellow area in the cerebellum marked only by the model. Reference 36.6 ml, model 36.5 ml, 21.7 ml shared. Dice 0.59.">
+
+The volumes are almost equal, at 36.6 ml and 36.5 ml, but only 21.7 ml overlaps. The model marked a large part of the cerebellum that the experts did not, and missed a 0.3 ml area of enhancing tumour.
+
+## Tumour size
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/size-dark.svg">
-  <img src="docs/media/size-light.svg" width="100%" alt="Scatter chart of enhancing-tumour Dice for 71 test patients against the volume the experts marked, on a log scale. Above 1 ml nearly every patient scores over 0.6. Below 1 ml most score under 0.5, and several score 0.">
+  <img src="docs/media/size-light.svg" width="100%" alt="Enhancing-tumour Dice for 71 test patients against the reference volume on a log scale. Above 1 ml nearly every patient is above 0.6. Below 1 ml most are under 0.5 and several are 0.">
 </picture>
 
-Ten patients scored below 0.5 for enhancing tumour, and nine of them had less than 1 ml of it. Miss 100 voxels out of 100 and the score is zero. Miss the same 100 out of 30,000 and it barely moves. For the 60 patients with at least 1 ml, mean Dice was 0.824 [0.786, 0.854].
+Dice is sensitive to small regions, because an error of a few voxels is a large share of the total. The 60 patients with at least 1 ml of enhancing tumour had a mean Dice of 0.824 [0.786, 0.854]. The two points at "none" are patients with no enhancing tumour in the reference and a small area marked by the model.
 
-The two dots at "none" are patients where the experts marked nothing and the model marked a little. In one more, both outlines were empty, which leaves Dice undefined, so the chart has 71 patients.
+## Live explorer
 
-## How I trained it
+The [explorer](https://brain-tumour-explorer.streamlit.app) shows the three example patients. **Overview** compares the scans, the reference regions and the model at any probability threshold. **Three planes and 3D** has linked slices and rotating surfaces.
 
-I used 484 MRI scans of patients with glioma from Task01 of the Medical Segmentation Decathlon (Simpson et al., 2019 and Antonelli et al., 2022), which came from the 2016 and 2017 BraTS challenges. Experts had labelled the oedema, non-enhancing and enhancing tumour (Menze et al., 2015 and Bakas et al., 2017). A 3D U-Net sees all four sequences together, FLAIR, T1, T1 after contrast and T2, so it can follow the tumour across slices.
+## Method
 
-| Split | What I did |
-|---|---|
-| 339 training patients | I took two random 128 × 128 × 128 crops per patient per epoch. Around two thirds of the crops were centred on tumour tissue. |
-| 73 tuning patients | Every five epochs I ran the model on the full scans and kept the checkpoint with the highest mean Dice. That ended up being epoch 120. |
-| 72 test patients | Once I'd chosen the checkpoint, I used a sliding 128³ window to outline each full scan and scored it once. |
+The data are 484 MRI scans of patients with glioma from Task01 of the Medical Segmentation Decathlon (Simpson et al., 2019; Antonelli et al., 2022), taken from the 2016 and 2017 BraTS challenges. Experts labelled the oedema, non-enhancing tumour and enhancing tumour (Menze et al., 2015; Bakas et al., 2017). The network receives four sequences together: FLAIR, T1, T1 with contrast and T2.
 
-The split is by patient, and [splits.csv](runs/2026-12-18/splits.csv) says who went where. The 120 epochs took about 2 hours and 20 minutes on a single consumer GPU, with Dice loss plus cross-entropy, AdamW, a cosine learning rate, random flips, brightness changes and bfloat16 mixed precision. The last 30 epochs moved whole-tumour Dice on the tuning set from 0.904 to 0.905.
+| Partition | Patients | Use |
+|---|:---:|---|
+| Training | 339 | Two random 128³ crops per patient per epoch, about two thirds centred on tumour |
+| Tuning | 73 | Full scans segmented every five epochs. The checkpoint with the highest mean Dice was kept (epoch 120) |
+| Test | 72 | Full scans segmented once with a sliding 128³ window |
+
+The network is the residual 3D U-Net in MONAI (Kerfoot et al., 2019; Cardoso et al., 2022). It was trained for 120 epochs with Dice and cross-entropy loss, AdamW, a cosine learning rate, random flips and brightness changes. Training took about 2 hours 20 minutes on a single consumer GPU. Whole-tumour Dice on the tuning patients changed from 0.904 to 0.905 over the last 30 epochs. The partition of every patient is in [splits.csv](runs/2026-12-18/splits.csv), and a full description is in [WALKTHROUGH.md](WALKTHROUGH.md).
 
 <details>
 <summary>Training curves</summary>
 
-<img src="runs/2026-12-18/training.png" width="100%" alt="Two charts. Left: training loss falls fast over the first five epochs, then slowly from about 0.35 to 0.20 by epoch 120. Right: mean tuning Dice for the three regions, checked every 5 epochs, rising quickly and flattening after about epoch 60, ending near 0.90, 0.83 and 0.79.">
+<img src="runs/2026-12-18/training.png" width="100%" alt="Left: training loss falls from the first epochs to about 0.20 at epoch 120. Right: mean tuning Dice for the three regions, flattening after about epoch 60 and ending near 0.90, 0.83 and 0.79.">
 
-<sub>I recorded the training loss (Dice plus cross-entropy) and checked mean Dice on all 73 tuning patients every five epochs. The values are in [history.csv](runs/2026-12-18/history.csv).</sub>
+<sub>Training loss, and mean Dice on the 73 tuning patients every five epochs. Values: [history.csv](runs/2026-12-18/history.csv).</sub>
 
 </details>
+
+### Limitations
+
+- One model was trained on one dataset, so the variation between seeds is unknown.
+- The BraTS scans were already registered, resampled to 1 mm and skull-stripped. Unprocessed scans from another hospital were not tested.
+- Training on crops can leave small isolated predictions away from the tumour in a full scan.
+- Dice does not measure the distance between outlines.
+- Experts can disagree on a boundary. The scores measure agreement with the supplied outlines.
 
 <details>
 <summary><b>Sources and credits for each part</b></summary>
@@ -93,7 +123,7 @@ The split is by patient, and [splits.csv](runs/2026-12-18/splits.csv) says who w
 | Region outlines on the test patients | Model output | this project |
 | Dice per region | Computed against the reference labels | `tumourmri/metrics.py` |
 | Confidence intervals | Estimated (patient bootstrap) | `tumourmri/report.py` |
-| Example cases and the slices in the case films | Adapted from the data (8-bit greys, cropped) | `evaluate.py`, `readme_figures.py` |
+| Example cases and the slices in the example figures | Adapted from the data (8-bit greys, cropped) | `evaluate.py`, `readme_figures.py` |
 
 The data is from the Medical Segmentation Decathlon, used under CC BY-SA 4.0. The scans are not in this repository, apart from the three example test patients in `examples/`, which stay under CC BY-SA 4.0 with the charts that show them; see [DATA-LICENCES.md](DATA-LICENCES.md). The other README media are this project's own charts and diagrams. No figures from other authors are reproduced.
 
@@ -110,11 +140,11 @@ Fonts are stored in `static/fonts/`, each with its SIL Open Font License 1.1 fil
 
 ### Download the data
 
-Download `Task01_BrainTumour.tar` (7.6 GB) from medicaldecathlon.com and unpack it outside the repository. Allow another 14 GB for the converted files. I'd use an internal SSD if you have one, as training is much slower over USB.
+Download `Task01_BrainTumour.tar` (7.6 GB) from medicaldecathlon.com and unpack it outside the repository. The converted files need another 14 GB. Training is much slower from a USB drive than from an internal SSD.
 
 ### Install
 
-I used Python 3.13. Training needs an NVIDIA GPU with at least 8 GB of memory. If you only want to explore the examples, install `requirements.txt`. For training, install the GPU build of PyTorch first, followed by `requirements-train.txt`.
+Python 3.13. The explorer needs only `requirements.txt`. Training needs an NVIDIA GPU with at least 8 GB of memory, the GPU build of PyTorch and `requirements-train.txt`.
 
 ```bash
 python -m venv .venv
@@ -132,7 +162,7 @@ python -m venv .venv
 .venv/Scripts/python summarize.py runs/my_run                                   # results.md and the charts
 ```
 
-If you stop training, `--resume` picks up from the last completed epoch. I used `python progress.py` in a second terminal to see the time remaining for each stage and the best tuning Dice so far.
+`--resume` continues from the last completed epoch. `python progress.py` in a second terminal shows the time remaining for each stage and the best tuning Dice so far.
 
 ### Explore
 
@@ -140,7 +170,7 @@ If you stop training, `--resume` picks up from the last completed epoch. I used 
 .venv/Scripts/streamlit run explorer.py
 ```
 
-The explorer reads from `examples/`. Running `evaluate.py` replaces those examples with the best, middle and worst cases from your own run.
+The explorer reads from `examples/`. `evaluate.py` replaces those examples with the highest, median and lowest cases of a new run.
 
 ### Code layout
 
@@ -151,16 +181,9 @@ The explorer reads from `examples/`. Running `evaluate.py` replaces those exampl
 | `tumourmri/model.py`, `train.py` | MONAI 3D U-Net, random crops, bfloat16 training, sliding-window tuning checks, resumable checkpoints |
 | `tumourmri/metrics.py`, `tumourmri/report.py` | Dice per region, patient bootstrap, example picks, 8-bit greys |
 | `evaluate.py`, `summarize.py` | one scoring run on the test patients, then the table and charts |
-| `tumourmri/view.py`, `tumourmri/guide.py`, `explorer.py` | plane cuts, tumour surfaces, the guide's colouring and match scores, and the Streamlit app |
-| `animate.py`, `readme_figures.py` | the README animations, case films and size chart |
+| `tumourmri/view.py`, `tumourmri/guide.py`, `explorer.py` | plane cuts, tumour surfaces, slice colouring and Dice by threshold, and the Streamlit app |
+| `animate.py`, `readme_figures.py` | the README animations, example figures and size chart |
 | `progress.py` | live progress bars for every stage |
-
-### Limitations
-
-- I trained once on one dataset, so I can't tell how much the results would vary with another seed. The BraTS scans were already registered, resampled to 1 mm and skull-stripped. I haven't tested raw scans from another hospital.
-- I trained on 128³ crops. When the model works through a whole scan, it can leave small isolated predictions well away from the tumour.
-- Dice measures overlap. It doesn't tell me how far apart the edges are, and a small error can dominate the score for a tiny region.
-- Experts can disagree on where to draw a boundary. I'm measuring agreement with the supplied outlines.
 
 </details>
 
@@ -171,13 +194,15 @@ The explorer reads from `examples/`. Running `evaluate.py` replaces those exampl
 - Data: nibabel 5.5 reads the NIfTI scans; NumPy and pandas handle arrays and tables.
 - Evaluation and plots: project-specific Dice and patient bootstrap, matplotlib with `observatory.mplstyle`.
 - Explorer: Streamlit 1.68 with `.streamlit/config.toml` and the self-hosted fonts, plotly for the 3D surfaces and scikit-image for marching cubes.
-- README graphics: `readme_figures.py` draws the case films and the size chart as SVG; `animate.py` draws the slice sweep and the turning 3D view with matplotlib and saves them as animated WebP with Pillow.
-- Tests: 24 pytest tests on small synthetic volumes, covering the regions, scaling, split, Dice, the model's shape, crops, the bootstrap, the summary, the viewer helpers, the plain-language guide, the explorer, the animations and the progress bar.
+- README graphics: `readme_figures.py` draws the example figures and the size chart as SVG; `animate.py` draws the slice sweep and the turning 3D view with matplotlib and saves them as animated WebP with Pillow.
+- Tests: 24 pytest tests on small synthetic volumes, covering the regions, scaling, split, Dice, the model's shape, crops, the bootstrap, the summary, the viewer helpers, the overview helpers, the explorer, the animations and the progress bar.
 
 </details>
 
+## References
+
 <details>
-<summary><b>References</b></summary>
+<summary><b>Papers, data and software</b></summary>
 
 **Research papers**
 
@@ -203,8 +228,8 @@ Accessed 19th of December 2026.
 
 ## Notices
 
-This is a learning project. The scans are from the Medical Segmentation Decathlon (CC BY-SA 4.0), shown with credit. Every number and chart traces to the code and outputs in this repository.
+This is a learning project.
 
 ## Licence
 
-Code: [MIT](LICENSE). Fonts in `static/fonts/`: SIL Open Font License 1.1. The scans and labels are under CC BY-SA 4.0 from the Medical Segmentation Decathlon. The three example cases in `examples/`, `runs/2026-12-18/examples.png`, and the case films and two animations in `docs/media/` are adaptations of that data, shared under the same licence. Other charts and graphics are this project's own. See [DATA-LICENCES.md](DATA-LICENCES.md).
+Code: [MIT](LICENSE). Fonts in `static/fonts/`: SIL Open Font License 1.1. The scans and labels are under CC BY-SA 4.0 from the Medical Segmentation Decathlon. The three example cases in `examples/`, `runs/2026-12-18/examples.png`, and the example figures and two animations in `docs/media/` are adaptations of that data, shared under the same licence. Other charts and graphics are this project's own. See [DATA-LICENCES.md](DATA-LICENCES.md).

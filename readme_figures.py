@@ -45,12 +45,12 @@ def film(name, dice):
     left, mid, right = x0, x0 + only_e * w, x0 + (only_e + both) * w
     bar = lambda x, y, vol, col, op=1: f'<rect x="{x:.1f}" y="{y}" width="{vol * w:.1f}" height="44" fill="{col}" opacity="{op}"/>'
     body = (f'<image href="data:image/webp;base64,{base64.b64encode(buf.getvalue()).decode()}" x="30" y="25" width="{im.width}" height="{im.height}"/>'
-            f'<g fill="{c["ink"]}"><text x="{x0}" y="70" font-size="34">Match score (Dice) {dice:.2f}</text>'
-            f'<text x="{x0}" y="150">Expert outline, {both + only_e:.1f} ml</text><text x="{mid + 8:.0f}" y="274">Model outline, {both + only_m:.1f} ml</text></g>'
+            f'<g fill="{c["ink"]}"><text x="{x0}" y="70" font-size="34">Dice {dice:.2f}</text>'
+            f'<text x="{x0}" y="150">Reference, {both + only_e:.1f} ml</text><text x="{mid + 8:.0f}" y="274">Model, {both + only_m:.1f} ml</text></g>'
             + bar(left, 164, both + only_e, c["expert"]) + bar(mid, 288, both + only_m, c["model"])
             + f'<path d="M{mid:.1f} 208V288M{right:.1f} 208V288" stroke="{c["ink"]}" stroke-dasharray="4 4"/>'
-            f'<g fill="{c["soft"]}"><text x="{x0}" y="384">Shared by both: {both:.1f} ml (untinted)</text>'
-            f'<text x="{x0}" y="416">Expert only: {only_e:.1f} ml. Model only: {only_m:.1f} ml.</text></g>')
+            f'<g fill="{c["soft"]}"><text x="{x0}" y="384">Overlap: {both:.1f} ml (no tint)</text>'
+            f'<text x="{x0}" y="416">Reference only: {only_e:.1f} ml. Model only: {only_m:.1f} ml.</text></g>')
     return svg(1200, im.height + 50, c, body)
 
 
@@ -62,7 +62,7 @@ def size_chart(c):
     x = lambda v: 200 + (np.log10(v) + 2) * 225
     y = lambda d: 430 - d * 340
     out = [f'<rect x="{x(.01)}" y="80" width="{x(1) - x(.01)}" height="350" fill="{c["line"]}" opacity=".45"/><g fill="{c["soft"]}">'
-           f'<text x="40" y="46">Enhancing tumour: match score against how much the experts marked</text><text x="{x(1) - 12}" y="110" text-anchor="end">under 1 ml</text>']
+           f'<text x="40" y="46">Enhancing tumour: Dice against reference volume</text><text x="{x(1) - 12}" y="110" text-anchor="end">under 1 ml</text>']
     for d in (0, 0.5, 1):
         out.append(f'<path d="M110 {y(d)}H1150" stroke="{c["line"]}"/><text x="40" y="{y(d) + 7}">{d}</text>')
     for v, name in ((0.01, "0.01"), (0.1, "0.1"), (1, "1"), (10, "10"), (100, "100 ml")):

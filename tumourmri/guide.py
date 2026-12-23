@@ -1,4 +1,4 @@
-"""Plain-language guide helpers: coloured slices, agreement maps and match scores at any confidence cut-off.
+"""Overview helpers: coloured slices, agreement maps and Dice at any probability threshold.
 
 Slices are taken axially (vol[:, :, z]) and flipped so the front of the head is at the top of the picture.
 """
