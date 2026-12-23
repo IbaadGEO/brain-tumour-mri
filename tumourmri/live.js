@@ -1,5 +1,5 @@
 // Moving diagrams for explorer.py (st.components.v2). Frames and every number drawn come from the Python side.
-const C = { bg: "#161c22", line: "rgba(214,222,230,0.12)", text: "#e8e4da", muted: "#8b949a", teal: "#56c7b8", yellow: "#f2c94c" };
+const C = { bg: "#161c22", line: "rgba(214,222,230,0.12)", text: "#e8e4da", muted: "#a9b2b9", teal: "#56c7b8", yellow: "#f2c94c" };
 const MONO = '"JetBrains Mono", monospace', BODY = "Manrope, sans-serif", HEAD = '"Barlow Semi Condensed", sans-serif';
 const NARROW = 560;
 const clamp = (u, a = 0, b = 1) => Math.max(a, Math.min(b, u));

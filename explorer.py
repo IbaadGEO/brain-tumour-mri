@@ -7,6 +7,8 @@ Run: streamlit run explorer.py              (reads examples/)
 The example scans come from the Medical Segmentation Decathlon (BraTS) under CC BY-SA 4.0,
 so unlike the bleed project this app can be deployed.
 """
+import base64
+import io
 import json
 import os
 from pathlib import Path
@@ -53,13 +55,42 @@ def ml(mask: np.ndarray) -> str:
 LIVE_CSS = """
 .live { border: 1px solid rgba(214,222,230,.12); border-radius: 4px; padding: 8px; background: #161c22; }
 .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
-button { font: 600 12px "Barlow Semi Condensed", sans-serif; text-transform: uppercase; letter-spacing: .12em;
+button { font: 600 14px "Barlow Semi Condensed", sans-serif;
   border-radius: 4px; padding: 4px 12px; cursor: pointer; border: 1px solid rgba(214,222,230,.22); background: none; color: #e8e4da; }
 button.play { background: #56c7b8; color: #0b0f13; border-color: #56c7b8; }
 button:focus-visible { outline: 2px solid #56c7b8; outline-offset: 2px; }
-.cap { font: 13px Manrope, sans-serif; color: #8b949a; margin-left: 4px; }
+.cap { font: 13px Manrope, sans-serif; color: #a9b2b9; margin-left: 4px; }
 canvas { display: block; }
 """
+LENS_CSS = """
+.lens { max-width: 520px; }
+.view { position: relative; overflow: hidden; border-radius: 4px; cursor: none; touch-action: pan-y; }
+.view:focus-visible { outline: 2px solid #56c7b8; outline-offset: 3px; }
+img { display: block; width: 100%; image-rendering: pixelated; user-select: none; }
+.inside { position: absolute; inset: 0; }
+i { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 2px solid #e8e4da; border-radius: 50%; pointer-events: none; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 8px 0 0; font: 14px Manrope, sans-serif; color: #a9b2b9; }
+.in { color: #e8e4da; }
+"""
+
+
+def data_url(img: np.ndarray) -> str:
+    """A picture as text, so the page can hold it without a file."""
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.fromarray(img).save(out, "PNG")
+    return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
+
+
+def lens(key, base, inside, **labels):
+    """Two pictures of the same size: a scope that follows the pointer shows the second over the first (lens.js)."""
+    import streamlit.components.v2 as components
+
+    component = components.component("tumour_lens", js=(ROOT / "tumourmri" / "lens.js").read_text(encoding="utf-8"), css=LENS_CSS)
+    component(key=key, data={"base": data_url(base), "inside": data_url(inside), **labels})
+
+
 CONFS = list(range(5, 96, 5))
 
 
@@ -164,13 +195,13 @@ def guide(st, kind, e):
              "on the right.", seconds=9, **cached(f"sweep1_{kind}", lambda: sweep_frames(e, ref_all, False)))
         st.markdown("**Compare the two images**")
         z = st.slider("Slice from bottom to top", lo, hi, start, key=f"g1_{kind}")
-        c1, c2 = st.columns(2)
-        c1.image(big(axial(e["flair"], z)), width=400)
-        c1.caption("**FLAIR.** Look for the brighter area around the tumour. This view helps you see how far the "
-                   "swelling extends.")
-        c2.image(big(axial(e["t1gd"], z)), width=400)
-        c2.caption("**T1 with contrast.** Look at the same spot on this side. Parts of the tumour appear brighter "
-                   "after the contrast injection.")
+        flair = axial(e["flair"], z)
+        rows, cols = np.nonzero(axial(ref_all[0], start))  # the scope starts on the tumour
+        lens(f"lens_{kind}", big(flair), big(axial(e["t1gd"], z)), base_label="FLAIR", inside_label="T1 with contrast",
+             base_alt="FLAIR slice", inside_alt="T1 with contrast, same slice",
+             x=float(cols.mean() / flair.shape[1]), y=float(rows.mean() / flair.shape[0]))
+        st.caption("Move the circle over the scan. FLAIR shows how far the swelling extends. Inside the circle, parts "
+                   "of the tumour appear brighter after the contrast injection.")
 
     @st.fragment
     def step_experts():
@@ -289,6 +320,7 @@ def app():
     import streamlit as st
 
     st.set_page_config(page_title="Brain Tumour MRI explorer", layout="wide")
+    st.html('<style>[data-testid="stCaptionContainer"] { color: #a9b2b9; opacity: 1; }</style>')  # Streamlit fades captions too far to read
     ex = examples_dir()
     if not (ex / "examples.json").exists():
         st.error(f"No examples in {ex}. Run evaluate.py first.")
